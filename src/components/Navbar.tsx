@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
-import { Menu, X, Globe, ChevronDown, Moon, Sun } from "lucide-react";
+import { Menu, X, Globe, ChevronDown, Moon, Sun, Command } from "lucide-react";
 import { useNavConfig } from "@/hooks/useNavConfig";
 import portfolioData from "@/data/portfolio.json";
+import { Search as SearchIcon } from "lucide-react";
+import SearchModal from "./SearchModal";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -16,6 +18,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const navConfig = useNavConfig(portfolioData);
 
   useEffect(() => {
@@ -35,6 +38,17 @@ export default function Navbar() {
     setMobileMenuOpen(false);
     setActiveDropdown(null);
   }, [pathname]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setSearchOpen(prev => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const handleToggleLang = () => {
     setLanguage(language === 'en' ? 'az' : 'en');
@@ -67,18 +81,6 @@ export default function Navbar() {
         >
           {/* Main Logo */}
           <Link href="/" className="flex items-center gap-4 no-underline group pointer-events-auto">
-            <motion.div
-              whileHover={{ scale: 1.05, rotate: -5 }}
-              whileTap={{ scale: 0.95 }}
-              className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-[16px] p-[1.5px] shadow-[0_10px_40px_rgba(var(--accent-color-rgb),0.25)] transition-shadow duration-500 group-hover:shadow-[0_15px_50px_rgba(var(--accent-color-rgb),0.4)]"
-              style={{ background: 'var(--logo-gradient)' }}
-            >
-              <div className="flex h-full w-full items-center justify-center rounded-[14.5px] bg-background text-[1rem] font-black text-accent transition-colors duration-500 group-hover:bg-transparent group-hover:text-white">
-                HJ
-              </div>
-              {/* Subtle inner glow */}
-              <div className="absolute inset-0 z-10 bg-gradient-to-br from-white/30 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-            </motion.div>
             <div className="flex flex-col">
               <span className="font-heading text-[1.4rem] font-black leading-none tracking-tight text-text-primary">
                 Humbat<span className="text-accent">.</span>
@@ -141,6 +143,16 @@ export default function Navbar() {
 
           {/* Action Center */}
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex h-11 items-center gap-3 rounded-xl border border-white/5 bg-white/5 px-4 text-text-secondary transition-all hover:border-accent/40 hover:bg-surface-hover hover:text-text-primary group/search"
+            >
+              <SearchIcon size={18} className="opacity-60 group-hover/search:opacity-100 group-hover/search:scale-110 transition-all" />
+              <div className="hidden items-center gap-1.5 opacity-30 group-hover:opacity-60 transition-opacity md:flex">
+                <Command size={10} />
+                <span className="text-[0.6rem] font-black uppercase tracking-widest leading-none">K</span>
+              </div>
+            </button>
             <button
               onClick={toggleTheme}
               className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/5 bg-white/5 text-text-secondary transition-all hover:border-accent/40 hover:bg-surface-hover hover:text-text-primary group/theme"
@@ -232,6 +244,8 @@ export default function Navbar() {
           </>
         )}
       </AnimatePresence>
+
+      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

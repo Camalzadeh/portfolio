@@ -37,7 +37,7 @@ export function useNavConfig(data: any): NavSection[] {
             title: t('nav.projects'),
             icon: <Layers size={20} />,
             rootPath: "/projects",
-            items: data.projects.items.slice(0, 5).map((i: any) => ({ name: i.title, path: `/projects/${i.id}` }))
+            items: data.projects.items.slice(0, 7).map((i: any) => ({ name: i.title, path: `/projects/${i.id}` }))
         }
     ], [data, t]);
 }

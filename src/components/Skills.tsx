@@ -245,7 +245,7 @@ function SkillCard({ title, icon, items, color, delay, selectedTagId, onTagClick
                                 className={`h-3.5 w-3.5 object-contain transition-all duration-500 ${selectedTagId === tag.id ? 'scale-110 opacity-100' : 'opacity-50 grayscale group-hover/tag:grayscale-0 group-hover/tag:opacity-100 group-hover/tag:scale-110'}`}
                             />
                         )}
-                        <span className={`text-[0.7rem] font-bold uppercase tracking-wider transition-all duration-500 ${selectedTagId === tag.id ? 'text-accent' : 'text-text-secondary group-hover/tag:text-white'}`}>{tag.name}</span>
+                        <span className={`text-[0.7rem] font-bold uppercase tracking-wider transition-all duration-500 ${selectedTagId === tag.id ? 'text-accent' : 'text-text-secondary group-hover/tag:text-text-primary'}`}>{tag.name}</span>
 
                         {/* Count Badge */}
                         {(tag.count > 0) && (

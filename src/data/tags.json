@@ -78,6 +78,13 @@
             "count": 5
         },
         {
+            "id": "java",
+            "name": "Java",
+            "type": "programming_languages",
+            "path": "tags/programming_languages/java.svg",
+            "count": 5
+        },
+        {
             "id": "flutter",
             "name": "Flutter",
             "type": "frameworks",
@@ -97,6 +104,13 @@
             "type": "software_engineering",
             "path": "tags/software_engineering/web.webp",
             "count": 4
+        },
+        {
+            "id": "cryptography",
+            "name": "Cryptography",
+            "type": "academic",
+            "path": "tags/academic/cryptography.png",
+            "count": 3
         },
         {
             "id": "geometry",
@@ -120,17 +134,17 @@
             "count": 3
         },
         {
-            "id": "java",
-            "name": "Java",
-            "type": "programming_languages",
-            "path": "tags/programming_languages/java.svg",
-            "count": 3
-        },
-        {
             "id": "javascript",
             "name": "JavaScript",
             "type": "programming_languages",
             "path": "tags/programming_languages/js.png",
+            "count": 3
+        },
+        {
+            "id": "clean-architecture",
+            "name": "Clean Architecture",
+            "type": "software_engineering",
+            "path": "tags/software_engineering/clean-architecture.png",
             "count": 3
         },
         {
@@ -139,13 +153,6 @@
             "type": "software_engineering",
             "path": "tags/software_engineering/software_engineering.png",
             "count": 3
-        },
-        {
-            "id": "cryptography",
-            "name": "Cryptography",
-            "type": "academic",
-            "path": "tags/academic/cryptography.png",
-            "count": 2
         },
         {
             "id": "game-theory",
@@ -159,6 +166,13 @@
             "name": "Probability",
             "type": "academic",
             "path": "tags/academic/probability.png",
+            "count": 2
+        },
+        {
+            "id": "computer-vision",
+            "name": "Computer Vision",
+            "type": "ai_ml",
+            "path": "tags/ai_ml/computer_vision.png",
             "count": 2
         },
         {
@@ -180,6 +194,20 @@
             "name": "Computer Science",
             "type": "common",
             "path": "tags/common/computer_science.png",
+            "count": 2
+        },
+        {
+            "id": "mysql",
+            "name": "Mysql",
+            "type": "data",
+            "path": "tags/data/mysql.png",
+            "count": 2
+        },
+        {
+            "id": "spring-boot",
+            "name": "Spring Boot",
+            "type": "frameworks",
+            "path": "tags/frameworks/spring_boot.svg",
             "count": 2
         },
         {
@@ -211,10 +239,24 @@
             "count": 2
         },
         {
+            "id": "php",
+            "name": "PHP",
+            "type": "programming_languages",
+            "path": "tags/programming_languages/php.png",
+            "count": 2
+        },
+        {
             "id": "python",
             "name": "Python",
             "type": "programming_languages",
             "path": "tags/programming_languages/python.png",
+            "count": 2
+        },
+        {
+            "id": "docker",
+            "name": "Docker",
+            "type": "services",
+            "path": "tags/services/docker.svg",
             "count": 2
         },
         {
@@ -229,13 +271,6 @@
             "name": "Backend",
             "type": "software_engineering",
             "path": "tags/software_engineering/backend.png",
-            "count": 2
-        },
-        {
-            "id": "clean-architecture",
-            "name": "Clean Architecture",
-            "type": "software_engineering",
-            "path": "tags/software_engineering/clean-architecture.png",
             "count": 2
         },
         {
@@ -285,13 +320,6 @@
             "name": "Big Data",
             "type": "ai_ml",
             "path": "tags/ai_ml/big-data.png",
-            "count": 1
-        },
-        {
-            "id": "computer-vision",
-            "name": "Computer Vision",
-            "type": "ai_ml",
-            "path": "tags/ai_ml/computer_vision.png",
             "count": 1
         },
         {
@@ -421,17 +449,17 @@
             "count": 1
         },
         {
-            "id": "mysql",
-            "name": "Mysql",
-            "type": "data",
-            "path": "tags/data/mysql.png",
-            "count": 1
-        },
-        {
             "id": "oracle",
             "name": "Oracle",
             "type": "data",
             "path": "tags/data/oracle.png",
+            "count": 1
+        },
+        {
+            "id": "postgresql",
+            "name": "Postgresql",
+            "type": "data",
+            "path": "tags/data/postgresql.png",
             "count": 1
         },
         {
@@ -474,13 +502,6 @@
             "name": "Spring",
             "type": "frameworks",
             "path": "tags/frameworks/spring.png",
-            "count": 1
-        },
-        {
-            "id": "spring-boot",
-            "name": "Spring Boot",
-            "type": "frameworks",
-            "path": "tags/frameworks/spring_boot.svg",
             "count": 1
         },
         {
@@ -652,10 +673,24 @@
             "count": 1
         },
         {
-            "id": "php",
-            "name": "PHP",
+            "id": "typescript",
+            "name": "TypeScript",
             "type": "programming_languages",
-            "path": "tags/programming_languages/php.png",
+            "path": "tags/programming_languages/ts.png",
+            "count": 1
+        },
+        {
+            "id": "ably",
+            "name": "Ably",
+            "type": "services",
+            "path": "tags/services/ably.png",
+            "count": 1
+        },
+        {
+            "id": "alwaysdata",
+            "name": "Alwaysdata",
+            "type": "services",
+            "path": "tags/services/alwaysdata.png",
             "count": 1
         },
         {
@@ -677,6 +712,13 @@
             "name": "ERP",
             "type": "services",
             "path": "tags/services/erp.png",
+            "count": 1
+        },
+        {
+            "id": "ghcr",
+            "name": "GHCR",
+            "type": "services",
+            "path": "tags/services/ghcr.png",
             "count": 1
         },
         {
@@ -855,13 +897,6 @@
             "count": 0
         },
         {
-            "id": "postgresql",
-            "name": "Postgresql",
-            "type": "data",
-            "path": "tags/data/postgresql.png",
-            "count": 0
-        },
-        {
             "id": "bootstrap",
             "name": "Bootstrap",
             "type": "frameworks",
@@ -904,45 +939,10 @@
             "count": 0
         },
         {
-            "id": "typescript",
-            "name": "TypeScript",
-            "type": "programming_languages",
-            "path": "tags/programming_languages/ts.png",
-            "count": 0
-        },
-        {
-            "id": "ably",
-            "name": "Ably",
-            "type": "services",
-            "path": "tags/services/ably.png",
-            "count": 0
-        },
-        {
-            "id": "alwaysdata",
-            "name": "Alwaysdata",
-            "type": "services",
-            "path": "tags/services/alwaysdata.png",
-            "count": 0
-        },
-        {
             "id": "cloud-run",
             "name": "Cloud Run",
             "type": "services",
             "path": "tags/services/cloud_run.png",
-            "count": 0
-        },
-        {
-            "id": "docker",
-            "name": "Docker",
-            "type": "services",
-            "path": "tags/services/docker.svg",
-            "count": 0
-        },
-        {
-            "id": "ghcr",
-            "name": "GHCR",
-            "type": "services",
-            "path": "tags/services/ghcr.png",
             "count": 0
         },
         {
@@ -979,7 +979,7 @@
                     "name": "Java",
                     "type": "programming_languages",
                     "path": "tags/programming_languages/java.svg",
-                    "count": 3
+                    "count": 5
                 },
                 {
                     "id": "javascript",
@@ -1000,6 +1000,13 @@
                     "name": "HTML",
                     "type": "programming_languages",
                     "path": "tags/programming_languages/html.png",
+                    "count": 2
+                },
+                {
+                    "id": "php",
+                    "name": "PHP",
+                    "type": "programming_languages",
+                    "path": "tags/programming_languages/php.png",
                     "count": 2
                 },
                 {
@@ -1024,10 +1031,10 @@
                     "count": 1
                 },
                 {
-                    "id": "php",
-                    "name": "PHP",
+                    "id": "typescript",
+                    "name": "TypeScript",
                     "type": "programming_languages",
-                    "path": "tags/programming_languages/php.png",
+                    "path": "tags/programming_languages/ts.png",
                     "count": 1
                 },
                 {
@@ -1035,13 +1042,6 @@
                     "name": "C",
                     "type": "programming_languages",
                     "path": "tags/programming_languages/c.png",
-                    "count": 0
-                },
-                {
-                    "id": "typescript",
-                    "name": "TypeScript",
-                    "type": "programming_languages",
-                    "path": "tags/programming_languages/ts.png",
                     "count": 0
                 }
             ]
@@ -1058,6 +1058,13 @@
                     "type": "frameworks",
                     "path": "tags/frameworks/flutter.png",
                     "count": 4
+                },
+                {
+                    "id": "spring-boot",
+                    "name": "Spring Boot",
+                    "type": "frameworks",
+                    "path": "tags/frameworks/spring_boot.svg",
+                    "count": 2
                 },
                 {
                     "id": "django",
@@ -1102,13 +1109,6 @@
                     "count": 1
                 },
                 {
-                    "id": "spring-boot",
-                    "name": "Spring Boot",
-                    "type": "frameworks",
-                    "path": "tags/frameworks/spring_boot.svg",
-                    "count": 1
-                },
-                {
                     "id": "bootstrap",
                     "name": "Bootstrap",
                     "type": "frameworks",
@@ -1135,13 +1135,20 @@
                     "name": "Mysql",
                     "type": "data",
                     "path": "tags/data/mysql.png",
-                    "count": 1
+                    "count": 2
                 },
                 {
                     "id": "oracle",
                     "name": "Oracle",
                     "type": "data",
                     "path": "tags/data/oracle.png",
+                    "count": 1
+                },
+                {
+                    "id": "postgresql",
+                    "name": "Postgresql",
+                    "type": "data",
+                    "path": "tags/data/postgresql.png",
                     "count": 1
                 },
                 {
@@ -1156,13 +1163,6 @@
                     "name": "Mongo",
                     "type": "data",
                     "path": "tags/data/mongo.png",
-                    "count": 0
-                },
-                {
-                    "id": "postgresql",
-                    "name": "Postgresql",
-                    "type": "data",
-                    "path": "tags/data/postgresql.png",
                     "count": 0
                 }
             ]
@@ -1186,6 +1186,13 @@
                     "type": "ai_ml",
                     "path": "tags/ai_ml/gemini.png",
                     "count": 3
+                },
+                {
+                    "id": "computer-vision",
+                    "name": "Computer Vision",
+                    "type": "ai_ml",
+                    "path": "tags/ai_ml/computer_vision.png",
+                    "count": 2
                 },
                 {
                     "id": "machine-learning",
@@ -1213,13 +1220,6 @@
                     "name": "Big Data",
                     "type": "ai_ml",
                     "path": "tags/ai_ml/big-data.png",
-                    "count": 1
-                },
-                {
-                    "id": "computer-vision",
-                    "name": "Computer Vision",
-                    "type": "ai_ml",
-                    "path": "tags/ai_ml/computer_vision.png",
                     "count": 1
                 },
                 {
@@ -1287,6 +1287,13 @@
                     "count": 4
                 },
                 {
+                    "id": "clean-architecture",
+                    "name": "Clean Architecture",
+                    "type": "software_engineering",
+                    "path": "tags/software_engineering/clean-architecture.png",
+                    "count": 3
+                },
+                {
                     "id": "software-engineering",
                     "name": "Software Engineering",
                     "type": "software_engineering",
@@ -1298,13 +1305,6 @@
                     "name": "Backend",
                     "type": "software_engineering",
                     "path": "tags/software_engineering/backend.png",
-                    "count": 2
-                },
-                {
-                    "id": "clean-architecture",
-                    "name": "Clean Architecture",
-                    "type": "software_engineering",
-                    "path": "tags/software_engineering/clean-architecture.png",
                     "count": 2
                 },
                 {
@@ -1386,11 +1386,32 @@
             "color": "#fbbf24",
             "tags": [
                 {
+                    "id": "docker",
+                    "name": "Docker",
+                    "type": "services",
+                    "path": "tags/services/docker.svg",
+                    "count": 2
+                },
+                {
                     "id": "firebase",
                     "name": "Firebase",
                     "type": "services",
                     "path": "tags/services/firebase.png",
                     "count": 2
+                },
+                {
+                    "id": "ably",
+                    "name": "Ably",
+                    "type": "services",
+                    "path": "tags/services/ably.png",
+                    "count": 1
+                },
+                {
+                    "id": "alwaysdata",
+                    "name": "Alwaysdata",
+                    "type": "services",
+                    "path": "tags/services/alwaysdata.png",
+                    "count": 1
                 },
                 {
                     "id": "aws",
@@ -1411,6 +1432,13 @@
                     "name": "ERP",
                     "type": "services",
                     "path": "tags/services/erp.png",
+                    "count": 1
+                },
+                {
+                    "id": "ghcr",
+                    "name": "GHCR",
+                    "type": "services",
+                    "path": "tags/services/ghcr.png",
                     "count": 1
                 },
                 {
@@ -1435,38 +1463,10 @@
                     "count": 1
                 },
                 {
-                    "id": "ably",
-                    "name": "Ably",
-                    "type": "services",
-                    "path": "tags/services/ably.png",
-                    "count": 0
-                },
-                {
-                    "id": "alwaysdata",
-                    "name": "Alwaysdata",
-                    "type": "services",
-                    "path": "tags/services/alwaysdata.png",
-                    "count": 0
-                },
-                {
                     "id": "cloud-run",
                     "name": "Cloud Run",
                     "type": "services",
                     "path": "tags/services/cloud_run.png",
-                    "count": 0
-                },
-                {
-                    "id": "docker",
-                    "name": "Docker",
-                    "type": "services",
-                    "path": "tags/services/docker.svg",
-                    "count": 0
-                },
-                {
-                    "id": "ghcr",
-                    "name": "GHCR",
-                    "type": "services",
-                    "path": "tags/services/ghcr.png",
                     "count": 0
                 },
                 {
@@ -1922,18 +1922,18 @@
                     "count": 5
                 },
                 {
+                    "id": "cryptography",
+                    "name": "Cryptography",
+                    "type": "academic",
+                    "path": "tags/academic/cryptography.png",
+                    "count": 3
+                },
+                {
                     "id": "geometry",
                     "name": "Geometry",
                     "type": "academic",
                     "path": "tags/academic/geometry.webp",
                     "count": 3
-                },
-                {
-                    "id": "cryptography",
-                    "name": "Cryptography",
-                    "type": "academic",
-                    "path": "tags/academic/cryptography.png",
-                    "count": 2
                 },
                 {
                     "id": "game-theory",

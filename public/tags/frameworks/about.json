@@ -61,7 +61,7 @@
             "name": "Spring Boot",
             "type": "frameworks",
             "path": "tags/frameworks/spring_boot.svg",
-            "count": 1
+            "count": 2
         },
         {
             "id": "tailwind",

@@ -49,56 +49,65 @@ function aggregateItems() {
     const aboutFiles = findAboutFiles(FIXED_DATA_DIR);
 
     aboutFiles.forEach(filePath => {
-        const content = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        let content = JSON.parse(fs.readFileSync(filePath, 'utf8'));
         const folderDir = path.dirname(filePath);
         const relPath = path.relative(FIXED_DATA_DIR, folderDir).replace(/\\/g, '/');
         const folderPath = `fixed_data/${relPath}`;
 
-        content.path = folderPath;
+        // Support both single object and array of objects
+        const items = Array.isArray(content) ? content : [content];
 
-        // Auto-sync local media files
-        const filesInFolder = fs.readdirSync(folderDir);
-        const mediaList = content.media ? [...content.media] : [];
+        items.forEach(item => {
+            item.path = folderPath;
 
-        filesInFolder.forEach(f => {
-            const fLower = f.toLowerCase();
-            const validExts = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.mhtml'];
-            if (validExts.some(ext => fLower.endsWith(ext)) && !fLower.startsWith('about')) {
-                const fPath = `${folderPath}/${f}`;
-                if (!mediaList.some(m => m.path === fPath)) {
-                    let mType = "other";
-                    if (fLower.endsWith('.pdf')) mType = "pdf";
-                    else if (['.png', '.jpg', '.jpeg', '.webp'].some(ext => fLower.endsWith(ext))) mType = "image";
-                    else if (fLower.endsWith('.mhtml')) mType = "mhtml";
+            // Auto-sync local media files (mostly for single-item folders)
+            // If it's a multi-item folder, media management might be different, 
+            // but we'll try to sync if media is empty or undefined
+            if (!item.media || item.media.length === 0) {
+                const filesInFolder = fs.readdirSync(folderDir);
+                const mediaList = item.media ? [...item.media] : [];
 
-                    mediaList.push({
-                        type: mType,
-                        url_text: null,
-                        title: f.split('.').slice(0, -1).join('.').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                        path: fPath
-                    });
-                }
+                filesInFolder.forEach(f => {
+                    const fLower = f.toLowerCase();
+                    const validExts = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.mhtml'];
+                    if (validExts.some(ext => fLower.endsWith(ext)) && !fLower.startsWith('about')) {
+                        const fPath = `${folderPath}/${f}`;
+                        if (!mediaList.some(m => m.path === fPath)) {
+                            let mType = "other";
+                            if (fLower.endsWith('.pdf')) mType = "pdf";
+                            else if (['.png', '.jpg', '.jpeg', '.webp'].some(ext => fLower.endsWith(ext))) mType = "image";
+                            else if (fLower.endsWith('.mhtml')) mType = "mhtml";
+
+                            mediaList.push({
+                                type: mType,
+                                url_text: null,
+                                title: f.split('.').slice(0, -1).join('.').replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                                path: fPath
+                            });
+                        }
+                    }
+                });
+                item.media = mediaList;
+            }
+
+            // Count Tags
+            const tagIds = item.tagIds || [];
+            tagIds.forEach(id => {
+                tagCounts[id] = (tagCounts[id] || 0) + 1;
+            });
+
+            // Add to main structure
+            if (item.type === 'experience') {
+                portfolio.experience.items.push(item);
+            } else if (item.type === 'projects') {
+                portfolio.projects.items.push(item);
+            } else if (item.type === 'academic') {
+                const catId = CATEGORY_MAP[item.subtype] || item.subtype;
+                const targetCat = portfolio.academic.categories.find(c => c.id === catId);
+                if (targetCat) targetCat.items.push(item);
+                else console.warn(`⚠️  Unknown academic subtype: ${item.subtype} at ${relPath}`);
             }
         });
-        content.media = mediaList;
-
-        // Count Tags
-        const tagIds = content.tagIds || [];
-        tagIds.forEach(id => {
-            tagCounts[id] = (tagCounts[id] || 0) + 1;
-        });
-
-        // Add to main structure
-        if (content.type === 'experience') {
-            portfolio.experience.items.push(content);
-        } else if (content.type === 'projects') {
-            portfolio.projects.items.push(content);
-        } else if (content.type === 'academic') {
-            const catId = CATEGORY_MAP[content.subtype] || content.subtype;
-            const targetCat = portfolio.academic.categories.find(c => c.id === catId);
-            if (targetCat) targetCat.items.push(content);
-            else console.warn(`⚠️  Unknown academic subtype: ${content.subtype} at ${relPath}`);
-        }
     });
 
     // Sort items by date

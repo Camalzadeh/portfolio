@@ -81,8 +81,9 @@ export default function ItemCard({ item, index, colorIndex, isSelected, onSelect
       initial={{ opacity: 0, y: 15 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-10px" }}
+      id={item.id}
       transition={{ duration: 0.5, delay: Math.min(index * 0.05, 0.3) }}
-      className="group relative mb-6 cursor-pointer outline-none last:mb-0"
+      className="group relative mb-6 cursor-pointer outline-none last:mb-0 scroll-mt-32"
       onClick={() => onSelect(item)}
       style={{ '--card-accent': themeColor.primary } as any}
     >

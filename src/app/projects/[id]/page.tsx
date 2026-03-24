@@ -1,7 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import data from "@/data/portfolio.json";
-import PortfolioDetailLayout from "@/components/PortfolioDetailLayout";
+import ProjectDetailView from "@/components/ProjectDetailView";
 import { useLanguage } from "@/context/LanguageContext";
 
 export default function ProjectsDetailPage() {
@@ -10,22 +10,15 @@ export default function ProjectsDetailPage() {
     const projectsData = data.projects as any;
 
     // Filter to ONLY the requested project
-    const item = projectsData.items.find((i: any) => i.id === id);
-    const filteredItems = item ? [item] : [];
+    const project = projectsData.items.find((i: any) => i.id === id);
 
-    const categories = [{
-        id: 'selected-project',
-        title: item?.title || t('projects.title_main'),
-        items: filteredItems
-    }];
+    if (!project) return (
+        <div className="min-h-screen flex items-center justify-center bg-background">
+            <h1 className="text-4xl font-black text-white opacity-20 uppercase tracking-[10px]">Project Not Found</h1>
+        </div>
+    );
 
     return (
-        <PortfolioDetailLayout
-            categoryLabel={t('nav.projects')}
-            titleMain={item?.title || t('projects.title_main')}
-            titleSub={""}
-            categories={categories}
-            initialSelectedItem={item}
-        />
+        <ProjectDetailView project={project} />
     );
 }

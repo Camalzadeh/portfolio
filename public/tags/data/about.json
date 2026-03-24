@@ -19,7 +19,7 @@
             "name": "Mysql",
             "type": "data",
             "path": "tags/data/mysql.png",
-            "count": 1
+            "count": 2
         },
         {
             "id": "oracle",
@@ -33,7 +33,7 @@
             "name": "Postgresql",
             "type": "data",
             "path": "tags/data/postgresql.png",
-            "count": 0
+            "count": 1
         }
     ]
 }

@@ -1,0 +1,495 @@
+[
+    {
+        "id": "in-my-time",
+        "title": "In My Time",
+        "web_url": "https://inmytime.vercel.app",
+        "github_url": "https://github.com/Camalzadeh/in_my_time",
+        "app_store_url": "",
+        "play_store_url": "",
+        "release_url": "",
+        "deployed_organization": "Vercel / Cloud Run (GHCR)",
+        "status": "Production Ready",
+        "description": "A collaborative scheduling and polling application designed to find the perfect meeting time for everyone. It aggregates participant availability and highlights the best slots with live updates.",
+        "topics": [
+            "Backend",
+            "Frontend",
+            "Web",
+            "Cloud",
+            "DevOps",
+            "Real-time"
+        ],
+        "date": {
+            "year": 2026,
+            "month": 3,
+            "day": null
+        },
+        "media": [
+            {
+                "type": "image",
+                "url": "https://github.com/Camalzadeh/in_my_time/blob/main/docs/logo.png",
+                "alt": "InMyTime Logo"
+            },
+            {
+                "type": "image",
+                "url": "https://github.com/Camalzadeh/in_my_time/blob/main/docs/branding.png",
+                "alt": "Branding Image"
+            }
+        ],
+        "tagIds": [
+            "nextjs",
+            "mongodb",
+            "typescript",
+            "ably",
+            "tailwind-css",
+            "framer-motion",
+            "jest",
+            "docker",
+            "github-actions",
+            "ghcr"
+        ],
+        "technical_details": {
+            "framework": "Next.js (App Router)",
+            "language": "TypeScript",
+            "database": "MongoDB + Mongoose",
+            "realtime_engine": "Ably",
+            "testing_stack": "Jest + @testing-library",
+            "styling": "Tailwind CSS + Framer Motion"
+        },
+        "key_features": [
+            "Collaborative poll creation with multiple time slots",
+            "Anonymous voting system (no login required)",
+            "Real-time results visualization via Ably",
+            "Automated availability aggregation and calculation",
+            "Full CI/CD integration with GitHub Actions and Docker"
+        ],
+        "api_endpoints": [
+            "POST /api/polls — Create a new poll",
+            "GET /api/polls/:id — Fetch poll details",
+            "POST /api/polls/:id/vote — Submit participant availability",
+            "POST /api/polls/:id/finalize — Confirm final time slot"
+        ],
+        "project_structure": {
+            "app": "Next.js App Router & API routes",
+            "lib": "Date range & slot generation utilities",
+            "tests": "Unit and Integration test suites",
+            "infra": "Docker & GitHub Actions workflow"
+        },
+        "documentation": {
+            "presentation": "https://github.com/Camalzadeh/in_my_time/blob/main/presentation.pdf",
+            "license": "MIT"
+        },
+        "data_folder": "projects/in_my_time",
+        "type": "projects"
+    },
+    {
+        "id": "signa",
+        "title": "Signa",
+        "web_url": "",
+        "github_url": "https://github.com/Camalzadeh/signa",
+        "app_store_url": "",
+        "play_store_url": "",
+        "release_url": "https://github.com/Camalzadeh/signa/releases",
+        "deployed_organization": "KotlinConf Contest",
+        "status": "Contest Entry / Stable",
+        "description": "A powerful, cross-platform signal monitoring and analysis tool built with Kotlin Multiplatform. It detects, tracks, and analyzes surrounding radio signals (WiFi/Bluetooth) in real-time, providing AI-powered security audits via Gemini AI.",
+        "topics": [
+            "Mobile",
+            "Desktop",
+            "AI",
+            "Security",
+            "Android",
+            "Windows",
+            "MacOS",
+            "Linux"
+        ],
+        "date": {
+            "year": 2026,
+            "month": 2,
+            "day": null
+        },
+        "media": [
+            {
+                "type": "video",
+                "platform": "Android",
+                "url": "https://github.com/Camalzadeh/signa/blob/main/docs/signa_android.mp4",
+                "alt": "Android Demo Video"
+            },
+            {
+                "type": "external_folder",
+                "name": "Google Drive Demos",
+                "url": "Google Drive Folder Link"
+            }
+        ],
+        "tagIds": [
+            "kmp",
+            "kotlin",
+            "compose-multiplatform",
+            "gemini-ai",
+            "koin",
+            "room-kmp",
+            "ktor",
+            "coroutines",
+            "clean-architecture"
+        ],
+        "technical_details": {
+            "language": "Kotlin (KMP 2.1.0)",
+            "ui_framework": "Compose Multiplatform",
+            "architecture": "Clean Architecture (Data, Domain, UI layers)",
+            "dependency_injection": "Koin",
+            "database": "Room KMP (Local Persistence)",
+            "networking": "Ktor Client",
+            "ai_integration": "Google Gemini AI"
+        },
+        "key_features": [
+            "Real-time Signal Scanning for WiFi and Bluetooth environments",
+            "AI-Powered Security Analysis to detect hidden cameras or suspicious trackers",
+            "Interactive Data Visualization with signal strength and frequency history charts",
+            "Full offline support with local Room Database integration",
+            "Adaptive Premium UI/UX for both mobile and desktop platforms"
+        ],
+        "how_to_use": {
+            "step_1": "Scan: App automatically begins scanning for nearby signals upon launch",
+            "step_2": "Select: Tap specific signals to view frequency and strength history",
+            "step_3": "Analyze: Use 'Analyze with Gemini' for automated AI security audits",
+            "step_4": "History: Review past scans stored in the local database"
+        },
+        "project_context": {
+            "event": "KotlinConf Contest Entry",
+            "developer": "Humbat Jamalov",
+            "essay": "https://github.com/Camalzadeh/signa/blob/main/docs/essay.md",
+            "license": "BSD 3-Clause"
+        },
+        "installation": {
+            "prerequisites": "JDK 17+, Android Studio Koala+ or IntelliJ IDEA",
+            "desktop_run": "./gradlew :composeApp:run",
+            "android_run": "Select composeApp configuration and click Run"
+        },
+        "data_folder": "projects/signa",
+        "type": "projects"
+    },
+    {
+        "id": "key-distribution-center",
+        "title": "WeCrypt (Key Distribution Center)",
+        "web_url": "https://wecrypt-app.onrender.com",
+        "github_url": "https://github.com/Camalzadeh/key_distribution_center",
+        "app_store_url": "",
+        "play_store_url": "",
+        "release_url": "",
+        "deployed_organization": "Render",
+        "status": "Production Ready",
+        "description": "A sophisticated end-to-end encrypted messaging platform focusing on cryptographic integrity. It implements a custom Key Distribution Center (KDC) logic, combining symmetric and asymmetric encryption for secure data exchange.",
+        "topics": [
+            "Backend",
+            "Security",
+            "Cryptography",
+            "Cybersecurity",
+            "Cloud Native"
+        ],
+        "date": {
+            "year": 2026,
+            "month": 3,
+            "day": null
+        },
+        "media": [
+            {
+                "type": "image",
+                "url": "https://github.com/Camalzadeh/key_distribution_center/blob/main/docs/logo.png",
+                "alt": "WeCrypt Logo"
+            }
+        ],
+        "tagIds": [
+            "java",
+            "spring-boot",
+            "postgresql",
+            "docker",
+            "rsa",
+            "aes",
+            "kdc",
+            "cryptography",
+            "symmetric",
+            "asymmetric",
+            "cipher-block-modes"
+        ],
+        "technical_details": {
+            "framework": "Spring Boot",
+            "language": "Java 17+",
+            "database": "PostgreSQL",
+            "cryptography_engine": "Custom multi-layered encryption suite",
+            "deployment": "Dockerized (App + Database stack)"
+        },
+        "cryptographic_blueprint": {
+            "symmetric_algorithms": [
+                "Caesar Substitution (with block mode support)",
+                "Vigenère Polyalphabetic",
+                "Playfair Digraph (5x5 matrix)",
+                "Rail Fence Transposition"
+            ],
+            "asymmetric_layer": "RSA Key Management (Automatic keypair generation for every user)",
+            "block_cipher_modes": [
+                "ECB (Electronic Codebook)",
+                "CBC (Cipher Block Chaining - Recommended)",
+                "CFB (Cipher Feedback)",
+                "OFB (Output Feedback)"
+            ]
+        },
+        "key_features": [
+            "Custom Cryptography Engine: Implementation of both classical and modern ciphers",
+            "Secure Envelope Messaging: Symmetric keys vaulted using RSA encryption",
+            "RSA Key Management: Automatic per-user asymmetric keypair management",
+            "Premium UI: Glassmorphism design with seamless Dark/Light mode support",
+            "Cloud Native: Optimized for high-performance deployment with Docker"
+        ],
+        "installation": {
+            "docker_method": "docker-compose up --build",
+            "local_dev": "./mvnw spring-boot:run (requires Java 17 & PostgreSQL)",
+            "local_url": "http://localhost:8080"
+        },
+        "team": [
+            "Humbat Jamalov",
+            "Asim Gasimov",
+            "Yunis Kangarli"
+        ],
+        "project_context": "Built with focus on cryptographic integrity at UFAZ (French-Azerbaijani University) - 2025.",
+        "data_folder": "projects/kdc",
+        "type": "projects"
+    },
+    {
+        "id": "extracker",
+        "title": "ExTracker - Driving Experience Tracker",
+        "web_url": "https://jamalzadeh.alwaysdata.net/extracker",
+        "github_url": "https://github.com/Camalzadeh/extracker",
+        "app_store_url": "",
+        "play_store_url": "",
+        "release_url": "",
+        "deployed_organization": "AlwaysData",
+        "status": "Production Ready",
+        "description": "A comprehensive web application designed to help drivers log trips, analyze driving habits, and earn achievements. It features interactive analytics for weather, traffic, and fuel efficiency.",
+        "topics": [
+            "Backend",
+            "Frontend",
+            "Database",
+            "Web",
+            "Analytics",
+            "Gamification"
+        ],
+        "date": {
+            "year": 2025,
+            "month": null,
+            "day": null
+        },
+        "media": [
+            {
+                "type": "icon_set",
+                "library": "Ionicons",
+                "alt": "Custom UI Icons"
+            }
+        ],
+        "tagIds": [
+            "php",
+            "mysql",
+            "bootstrap-5",
+            "jquery",
+            "chart-js",
+            "datatables",
+            "mvc-pattern",
+            "github-actions",
+            "alwaysdata",
+            "sftp-deploy"
+        ],
+        "technical_details": {
+            "language": "PHP 8.2+",
+            "database": "MySQL",
+            "frontend_framework": "Bootstrap 5",
+            "visualization": "Chart.js",
+            "architecture": "MVC with Service-Repository patterns",
+            "ci_cd": "GitHub Actions (SFTP Deployment)"
+        },
+        "key_features": [
+            "Interactive Dashboard: Visual analytics for weather, road types, and visibility using Chart.js",
+            "Gamification System: Earn badges like 'Night Rider' and 'Rain Master' based on driving stats",
+            "Dual Trip Logging: Manual entry for past trips and a simulated interface for live tracking",
+            "Robust Validation: Comprehensive frontend and backend checks for data integrity",
+            "Responsive Profile: Personal statistics and driving timeline accessible on mobile and desktop"
+        ],
+        "project_structure": {
+            "php/controllers": "Request handling logic",
+            "php/models": "Entity classes (User, DrivingSession)",
+            "php/repositories": "Database access layer",
+            "php/services": "Business logic and rule management",
+            "php/config": "DB connection and error handling setup"
+        },
+        "installation": {
+            "clone": "git clone https://github.com/Camalzadeh/extracker.git",
+            "db_setup": "Import database/pdm_sql.sql into MySQL",
+            "config": "Create php/config/config.inc.php with local DB credentials",
+            "run": "php -S localhost:8000"
+        },
+        "gamification_badges": [
+            "Night Rider",
+            "Rain Master",
+            "Marathon Driver"
+        ],
+        "data_folder": "projects/extracker",
+        "type": "projects"
+    },
+    {
+        "id": "guardian-x",
+        "title": "Guardian_X - AI Agriculture Intelligence",
+        "web_url": "https://guardian-x-web.vercel.app/",
+        "github_url": "https://github.com/Camalzadeh/guardian_x",
+        "app_store_url": "",
+        "play_store_url": "",
+        "release_url": "",
+        "deployed_organization": "Vercel",
+        "status": "Startup Concept / MVP",
+        "description": "A full-spectrum agricultural technology designed to protect crop yields, detect pests using AI, and empower farmers with real-time data visualization and automated treatment schedules.",
+        "topics": [
+            "Frontend",
+            "Web",
+            "AI",
+            "Hardware",
+            "IoT",
+            "AgriTech",
+            "Sustainability"
+        ],
+        "date": {
+            "year": 2026,
+            "month": 3,
+            "day": null
+        },
+        "media": [
+            {
+                "type": "3d_model",
+                "library": "Three.js",
+                "description": "Interactive 3D visualization of the detector unit"
+            }
+        ],
+        "tagIds": [
+            "nextjs-14",
+            "tailwind-css",
+            "threejs",
+            "raspberry-pi",
+            "computer-vision",
+            "sms-gateway",
+            "solar-power",
+            "agritech"
+        ],
+        "technical_details": {
+            "frontend_stack": "Next.js 14 (App Router), Tailwind CSS, Lucide Icons",
+            "visuals": "React Three Fiber & Three.js for 3D hardware rendering",
+            "embedded_system": "Raspberry Pi Zero 2 W with High-Res Wide Lens Camera",
+            "ai_logic": "Onboard Computer Vision for pest presence & severity analysis",
+            "connectivity": "Multi-channel Alert System (SMS Gateway for local carriers)",
+            "power_source": "Modular Solar Energy Panels"
+        },
+        "key_features": [
+            "24/7 Pest Monitoring: AI detection of aphids, codling moths, and beetles",
+            "Multi-channel Alerts: Instant notifications via Mobile App and SMS (Bakcell, Nar, Azercell)",
+            "Automated Treatment Schedule: AI-based localized pesticide recommendations",
+            "Independent Energy: Solar-powered modular detectors for remote fields",
+            "Multilingual Interface: Full support for Azerbaijani, English, and Russian"
+        ],
+        "system_workflow": {
+            "step_1": "Monitoring: Modular detectors at various altitudes track the environment",
+            "step_2": "Analysis: Onboard AI processes captured images in real-time",
+            "step_3": "Classification: Pest type and infestation intensity are identified",
+            "step_4": "Reporting: Cloud-synced recommendations are sent directly to the farmer"
+        },
+        "team": [
+            "Farida Orucova – Lead & Frontend Developer",
+            "Humbat Jamalov – Robotics Engineer & Mobile Developer",
+            "Ismayil Yusifli – Backend Developer",
+            "Huseyn Pashayev – AI & ML Engineer",
+            "Azerin Salahova – Data Scientist"
+        ],
+        "achievements": [
+            "Zangilan AI in Agriculture Bootcamp participant",
+            "Real-world field testing in the Khachmaz region",
+            "Positive feedback and validation from local farming communities"
+        ],
+        "impact_goals": [
+            "Cost Reduction: Preventing unnecessary pesticide use",
+            "Yield Increase: Minimizing crop loss through early diagnosis",
+            "Eco-Friendly: Promoting sustainable and chemical-reduced farming"
+        ],
+        "data_folder": "projects/guardian_x",
+        "type": "projects"
+    },
+    {
+        "id": "shhyrinth",
+        "title": "Shhyrinth",
+        "web_url": "https://camalzadeh.github.io/shhyrinth",
+        "github_url": "https://github.com/Camalzadeh/shhyrinth",
+        "app_store_url": "",
+        "play_store_url": "",
+        "release_url": "https://github.com/Camalzadeh/shhyrinth/releases",
+        "deployed_organization": "GitHub Pages",
+        "status": "In Development",
+        "description": "A 2D magical maze crawler built with LibGDX. Players control a spell-wielding mage battling through enemy-infested labyrinths across 5 difficulty levels using elemental powers and strategic potion use.",
+        "topics": [
+            "Game",
+            "Windows",
+            "MacOS",
+            "Linux",
+            "Desktop",
+            "Jar",
+            "Web",
+            "OOP Project"
+        ],
+        "date": {
+            "year": 2025,
+            "month": null,
+            "day": null
+        },
+        "media": [],
+        "tagIds": [
+            "java",
+            "libgdx",
+            "game-development",
+            "desktop-gaming",
+            "gwt",
+            "gradle"
+        ],
+        "technical_details": {
+            "language": "Java 17+",
+            "engine": "LibGDX",
+            "build_tool": "Gradle (multi-module: core, desktop, html)",
+            "compatibility": [
+                "Windows",
+                "macOS",
+                "Linux",
+                "GWT / HTML5"
+            ]
+        },
+        "gameplay_features": {
+            "mechanics": [
+                "5 increasing difficulty levels",
+                "Elemental Spells (Fire/Ice)",
+                "Key & Portal system (Collect 5 keys to finish)",
+                "Chest & Potion system (Health, Mana, Armor)"
+            ],
+            "controls": {
+                "movement": "W A S D",
+                "attacks": "Left Click (Normal), Right Click (Special)",
+                "spell_swap": "Spacebar",
+                "potion_management": "Q/E (Swap), F (Drink)",
+                "interaction": "R (Open Chest)",
+                "camera": "Arrow Up/Down (Zoom)"
+            }
+        },
+        "team": [
+            "Humbat Jamalov",
+            "Huseyn Pashayev",
+            "Shabnam Nazarli",
+            "Yunis Kangarli"
+        ],
+        "project_context": "Final project for the Object-Oriented Programming course at UFAZ.",
+        "future_plans": [
+            "Game saving system",
+            "Boss enemies",
+            "Dynamic sound effects",
+            "Advanced UI animations"
+        ],
+        "type": "projects"
+    }
+]

@@ -47,7 +47,7 @@
             "name": "Java",
             "type": "programming_languages",
             "path": "tags/programming_languages/java.svg",
-            "count": 3
+            "count": 5
         },
         {
             "id": "javascript",
@@ -61,7 +61,7 @@
             "name": "PHP",
             "type": "programming_languages",
             "path": "tags/programming_languages/php.png",
-            "count": 1
+            "count": 2
         },
         {
             "id": "python",
@@ -75,7 +75,7 @@
             "name": "TypeScript",
             "type": "programming_languages",
             "path": "tags/programming_languages/ts.png",
-            "count": 0
+            "count": 1
         }
     ]
 }

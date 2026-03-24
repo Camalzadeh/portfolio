@@ -5,14 +5,14 @@
             "name": "Ably",
             "type": "services",
             "path": "tags/services/ably.png",
-            "count": 0
+            "count": 1
         },
         {
             "id": "alwaysdata",
             "name": "Alwaysdata",
             "type": "services",
             "path": "tags/services/alwaysdata.png",
-            "count": 0
+            "count": 1
         },
         {
             "id": "aws",
@@ -40,7 +40,7 @@
             "name": "Docker",
             "type": "services",
             "path": "tags/services/docker.svg",
-            "count": 0
+            "count": 2
         },
         {
             "id": "erp",
@@ -61,7 +61,7 @@
             "name": "GHCR",
             "type": "services",
             "path": "tags/services/ghcr.png",
-            "count": 0
+            "count": 1
         },
         {
             "id": "github",
