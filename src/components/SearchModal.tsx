@@ -1,9 +1,8 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, X, Command, ArrowRight, Zap, Target, BookOpen, Terminal } from "lucide-react";
 import Link from "next/link";
-import portfolioData from "@/data/portfolio.json";
 
 interface SearchResult {
     id: string;
@@ -16,61 +15,35 @@ interface SearchResult {
 
 export default function SearchModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
     const [query, setQuery] = useState("");
+    const [filteredResults, setFilteredResults] = useState<SearchResult[]>([]);
 
-    // Aggregate all searchable items
-    const allItems = useMemo(() => {
-        const results: SearchResult[] = [];
+    // Axtarış artıq SERVERDƏ aparılır.
+    //
+    // Əvvəl bu komponent bütün `portfolio.json`-u import edir və brauzerdə
+    // süzürdü. Bunun ölçülmüş qiyməti 86 KB-lıq bir JS chunk idi — otuz yeddi
+    // elementin tam təsvirləri, saytın HƏR səhifəsində, axtarış heç açılmasa
+    // da. İndi yalnız yazı yazılanda və yalnız uyğun gələnlər gəlir.
+    useEffect(() => {
+        const term = query.trim();
+        if (term.length < 2) { setFilteredResults([]); return; }
 
-        // Experience
-        (portfolioData.experience?.items || []).forEach((item: any) => {
-            results.push({
-                id: item.id,
-                title: item.title,
-                description: item.description,
-                category: 'experience',
-                path: `/experience?id=${item.id}`,
-                topics: item.topics
-            });
-        });
+        // Hər klaviş basılışına sorğu getməsin. 200 ms yazı sürətinin altındadır,
+        // yəni istifadəçi gecikməni hiss etmir, amma "portfolio" yazmaq doqquz
+        // sorğu yox, bir sorğu olur.
+        const timer = setTimeout(async () => {
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`);
+                if (!res.ok) { setFilteredResults([]); return; }
+                const data = await res.json();
+                setFilteredResults(data.results ?? []);
+            } catch {
+                // Şəbəkə xətası modalı sındırmasın — boş nəticə göstərilir.
+                setFilteredResults([]);
+            }
+        }, 200);
 
-        // Projects
-        (portfolioData.projects?.items || []).forEach((item: any) => {
-            results.push({
-                id: item.id,
-                title: item.title,
-                description: item.description,
-                category: 'projects',
-                path: `/projects/${item.id}`,
-                topics: item.topics
-            });
-        });
-
-        // Academic
-        (portfolioData.academic?.categories || []).forEach((cat: any) => {
-            (cat.items || []).forEach((item: any) => {
-                results.push({
-                    id: item.id,
-                    title: item.title,
-                    description: item.description,
-                    category: 'academic',
-                    path: `/academic/${cat.id}?id=${item.id}`,
-                    topics: item.topics
-                });
-            });
-        });
-
-        return results;
-    }, []);
-
-    const filteredResults = useMemo(() => {
-        if (query.length < 2) return [];
-        const q = query.toLowerCase();
-        return allItems.filter(item => 
-            item.title.toLowerCase().includes(q) || 
-            item.description.toLowerCase().includes(q) ||
-            item.topics?.some(t => t.toLowerCase().includes(q))
-        ).slice(0, 8);
-    }, [query, allItems]);
+        return () => clearTimeout(timer);
+    }, [query]);
 
     // Keyboard shortcuts
     useEffect(() => {

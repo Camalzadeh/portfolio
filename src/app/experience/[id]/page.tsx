@@ -1,31 +1,16 @@
-"use client";
-import { useParams } from "next/navigation";
-import data from "@/data/portfolio.json";
-import PortfolioDetailLayout from "@/components/PortfolioDetailLayout";
-import { useLanguage } from "@/context/LanguageContext";
+import { notFound } from "next/navigation";
+import { getPortfolioData } from "@/lib/portfolio-data";
+import ExperienceDetailClient from "./ExperienceDetailClient";
 
-export default function ExperienceDetailPage() {
-    const { id } = useParams();
-    const { t } = useLanguage();
-    const expData = data.experience as any;
+export default async function ExperienceDetailPage(
+    { params }: { params: Promise<{ id: string }> },
+) {
+    const { id } = await params;
+    const data = await getPortfolioData();
+    const item = data.experience.items.find((i) => i.id === id);
 
-    // Filter to ONLY the requested item
-    const item = expData.items.find((i: any) => i.id === id);
-    const filteredItems = item ? [item] : [];
+    // Köhnə versiya boş səhifəni 200 ilə qaytarırdı.
+    if (!item) notFound();
 
-    const categories = [{
-        id: 'selected-experience',
-        title: item?.title || t('experience.title_main'),
-        items: filteredItems
-    }];
-
-    return (
-        <PortfolioDetailLayout
-            categoryLabel={t('nav.experience')}
-            titleMain={item?.title || t('experience.title_main')}
-            titleSub={""}
-            categories={categories}
-            initialSelectedItem={item}
-        />
-    );
+    return <ExperienceDetailClient item={item} />;
 }

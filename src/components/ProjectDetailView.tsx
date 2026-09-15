@@ -7,18 +7,23 @@ import Link from "next/link";
 interface ProjectItem {
     id: string;
     title: string;
-    description: string;
-    web_url?: string;
-    github_url?: string;
-    app_store_url?: string;
-    play_store_url?: string;
-    release_url?: string;
-    deployed_organization?: string;
-    status?: string;
+    // Baza sxemində təsvir NULL ola bilər, ona görə tip də onu qəbul edir.
+    // Admin panelindən təsvirsiz element yaratmaq mümkün olacaq və o halda
+    // səhifə sınmamalıdır.
+    description: string | null;
+    web_url?: string | null;
+    github_url?: string | null;
+    app_store_url?: string | null;
+    play_store_url?: string | null;
+    release_url?: string | null;
+    deployed_organization?: string | null;
+    status?: string | null;
     topics?: string[];
     tagIds?: string[];
     tags?: any[];
-    date?: { year: number; month?: number | null };
+    // İl də NULL ola bilər: mənbə datasında tarixsiz elementlər var və baza
+    // onları olduğu kimi saxlayır (uydurulmuş tarix yazmaqdansa).
+    date?: { year: number | null; month?: number | null; day?: number | null };
     technical_details?: {
         language?: string;
         engine?: string;
@@ -60,7 +65,7 @@ interface ProjectItem {
     team?: string[];
     project_context?: string | Record<string, string>;
     documentation?: Record<string, string>;
-    data_folder?: string;
+    data_folder?: string | null;
 }
 
 export default function ProjectDetailView({ project }: { project: ProjectItem }) {

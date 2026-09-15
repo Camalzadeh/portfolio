@@ -1,28 +1,16 @@
-"use client";
-import data from "@/data/portfolio.json";
-import PortfolioDetailLayout from "@/components/PortfolioDetailLayout";
-import { useLanguage } from "@/context/LanguageContext";
+import { getPortfolioData } from "@/lib/portfolio-data";
+import AcademicClient from "./AcademicClient";
 
-export default function AcademicPage() {
-    const { t } = useLanguage();
-    const academicData = data.academic as any;
-
-    // Ensure items within each category are sorted newest first
-    const sortedCategories = academicData.categories.map((cat: any) => ({
+// Elementlər kateqoriya daxilində ən yenidən köhnəyə sıralanır. Köhnə kod bunu
+// brauzerdə edirdi; burada serverdə edilir, çünki nəticə hər ziyarətçi üçün
+// eynidir və ISR keşinə düşür.
+export default async function AcademicPage() {
+    const data = await getPortfolioData();
+    const categories = data.academic.categories.map((cat) => ({
         ...cat,
-        items: [...cat.items].sort((a: any, b: any) => {
-            const yearA = a.date?.year || 0;
-            const yearB = b.date?.year || 0;
-            return yearB - yearA;
-        })
+        items: [...cat.items].sort(
+            (a, b) => (b.date?.year ?? 0) - (a.date?.year ?? 0),
+        ),
     }));
-
-    return (
-        <PortfolioDetailLayout
-            categoryLabel={t('nav.academic')}
-            titleMain={t('academic.title_main')}
-            titleSub={t('academic.title_sub')}
-            categories={sortedCategories}
-        />
-    );
+    return <AcademicClient categories={categories} />;
 }

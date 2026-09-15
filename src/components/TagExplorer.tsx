@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, ChevronRight, Terminal } from 'lucide-react';
 import Link from 'next/link';
@@ -8,33 +8,38 @@ import { useLanguage } from '@/context/LanguageContext';
 interface TagExplorerProps {
     selectedTag: any | null;
     setSelectedTag: (tag: any | null) => void;
-    portfolio: any;
 }
 
-export default function TagExplorer({ selectedTag, setSelectedTag, portfolio }: TagExplorerProps) {
+export default function TagExplorer({ selectedTag, setSelectedTag }: TagExplorerProps) {
     const { t } = useLanguage();
+    const [matchingItems, setMatchingItems] = useState<any[]>([]);
 
-    // Memoize all items to search through for the explorer
-    const allItems = useMemo(() => {
-        if (!portfolio) return [];
-        const experience = (portfolio.experience?.items || []).map((i: any) => ({ ...i, category: 'experience' }));
-        const projects = (portfolio.projects?.items || []).map((i: any) => ({ ...i, category: 'projects' }));
+    // Uyğun elementlər SERVERDƏN gəlir.
+    //
+    // Əvvəl bu komponent bütün dataset-i `portfolio` prop-u ilə alırdı və
+    // brauzerdə süzürdü — yəni panel heç açılmasa da, otuz yeddi elementin
+    // hamısı hər səhifədə yüklənirdi. Panel isə cəmi dörd sahə göstərir.
+    //
+    // İndi sorğu yalnız teqə vurulanda gedir. Akademik alt-kateqoriya da
+    // bazadan gəlir; köhnə kod onu `item.path`-i bölərək təxmin edirdi.
+    useEffect(() => {
+        if (!selectedTag) { setMatchingItems([]); return; }
 
-        const academicItems = (portfolio.academic?.categories || []).flatMap((c: any) =>
-            (c.items || []).map((i: any) => {
-                const pathParts = i.path?.split('/') || [];
-                const catSubtype = pathParts[2] || 'university';
-                return { ...i, category: 'academic', catSubtype };
-            })
-        );
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetch(`/api/items?tag=${encodeURIComponent(selectedTag.id)}`);
+                const data = await res.json();
+                // Panel bu arada bağlanıbsa və ya başqa teq seçilibsə, gec gələn
+                // cavab ekranı əvəz etməsin.
+                if (!cancelled) setMatchingItems(data.items ?? []);
+            } catch {
+                if (!cancelled) setMatchingItems([]);
+            }
+        })();
 
-        return [...experience, ...projects, ...academicItems];
-    }, [portfolio]);
-
-    const matchingItems = useMemo(() => {
-        if (!selectedTag) return [];
-        return allItems.filter((item: any) => item.tagIds?.includes(selectedTag.id));
-    }, [selectedTag, allItems]);
+        return () => { cancelled = true; };
+    }, [selectedTag]);
 
     const getItemUrl = (item: any) => {
         if (item.category === 'academic') {

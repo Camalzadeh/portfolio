@@ -1,34 +1,24 @@
-"use client";
-import { useParams } from "next/navigation";
-import data from "@/data/portfolio.json";
-import PortfolioDetailLayout from "@/components/PortfolioDetailLayout";
-import { useLanguage } from "@/context/LanguageContext";
+import { notFound } from "next/navigation";
+import { getPortfolioData } from "@/lib/portfolio-data";
+import AcademicCategoryClient from "./AcademicCategoryClient";
 
-export default function AcademicCategoryPage() {
-    const { category } = useParams();
-    const { t } = useLanguage();
-    const academicData = data.academic as any;
+// Next 16-da dinamik route-un `params`-ı Promise-dir.
+export default async function AcademicCategoryPage(
+    { params }: { params: Promise<{ category: string }> },
+) {
+    const { category } = await params;
+    const data = await getPortfolioData();
+    const cat = data.academic.categories.find((c) => c.id === category);
 
-    // Filter to show ONLY the requested category
-    const filteredCategories = academicData.categories
-        .filter((c: any) => c.id === category)
-        .map((cat: any) => ({
-            ...cat,
-            items: [...cat.items].sort((a: any, b: any) => {
-                const yearA = a.date?.year || 0;
-                const yearB = b.date?.year || 0;
-                return yearB - yearA;
-            })
-        }));
+    // Köhnə versiya olmayan kateqoriya üçün BOŞ səhifə göstərirdi — başlıqsız,
+    // elementsiz, amma 200 statusu ilə. İndi 404 verilir, yəni həm istifadəçi,
+    // həm axtarış motoru düzgün cavab alır.
+    if (!cat) notFound();
 
-    const categoryTitle = filteredCategories[0]?.title || "";
+    const categories = [{
+        ...cat,
+        items: [...cat.items].sort((a, b) => (b.date?.year ?? 0) - (a.date?.year ?? 0)),
+    }];
 
-    return (
-        <PortfolioDetailLayout
-            categoryLabel={t('nav.academic')}
-            titleMain={categoryTitle}
-            titleSub={""}
-            categories={filteredCategories}
-        />
-    );
+    return <AcademicCategoryClient categories={categories} title={cat.title} />;
 }

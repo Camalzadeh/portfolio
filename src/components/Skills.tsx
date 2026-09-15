@@ -1,8 +1,6 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from "framer-motion";
-import data from "@/data/portfolio.json";
-import tagsData from "@/data/tags.json";
 import { Code, Server, Layers, Database, Palette, Terminal, Search, ChevronRight, X, Award, Book, Building2, Cpu, Brain, Settings, Cloud, Sparkles, GraduationCap, Wrench, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
@@ -47,32 +45,34 @@ const IconResolver = ({ name, size = 20 }: { name: string, size?: number }) => {
     }
 };
 
-export default function Skills() {
-    const portfolio = data as any;
-    const skillCategories = (tagsData as any).skillCategories || [];
+// Bacarıq kateqoriyaları PROP ilə gəlir (serverdə `getTagData()` oxuyur), teqə
+// vurulanda uyğun elementlər isə API-dən. Əvvəl bu komponent həm `tags.json`-u,
+// həm bütün `portfolio.json`-u import edirdi — ikisi birlikdə 230 KB — və
+// hamısı ana səhifədə hər ziyarətçiyə gedirdi.
+//
+// Teq sayğacları da artıq bazada hesablanır: `tags.json`-dakı `count` sahəsi
+// saxlanan dəyər idi və köhnəlirdi.
+export default function Skills({ skillCategories }: { skillCategories: any[] }) {
     const { t } = useLanguage();
     const [selectedTag, setSelectedTag] = useState<any>(null);
+    const [matchingItems, setMatchingItems] = useState<any[]>([]);
 
-    // Memoize all items to search through
-    const allItems = useMemo(() => {
-        const experience = (portfolio.experience?.items || []).map((i: any) => ({ ...i, category: 'experience' }));
-        const projects = (portfolio.projects?.items || []).map((i: any) => ({ ...i, category: 'projects' }));
+    useEffect(() => {
+        if (!selectedTag) { setMatchingItems([]); return; }
 
-        const academicItems = (portfolio.academic?.categories || []).flatMap((c: any) =>
-            (c.items || []).map((i: any) => {
-                const pathParts = i.path?.split('/') || [];
-                const catSubtype = pathParts[2] || 'university';
-                return { ...i, category: 'academic', catSubtype };
-            })
-        );
+        let cancelled = false;
+        (async () => {
+            try {
+                const res = await fetch(`/api/items?tag=${encodeURIComponent(selectedTag.id)}`);
+                const data = await res.json();
+                if (!cancelled) setMatchingItems(data.items ?? []);
+            } catch {
+                if (!cancelled) setMatchingItems([]);
+            }
+        })();
 
-        return [...experience, ...projects, ...academicItems];
-    }, [portfolio]);
-
-    const matchingItems = useMemo(() => {
-        if (!selectedTag) return [];
-        return allItems.filter((item: any) => item.tagIds?.includes(selectedTag.id));
-    }, [selectedTag, allItems]);
+        return () => { cancelled = true; };
+    }, [selectedTag]);
 
     const getItemUrl = (item: any) => {
         if (item.category === 'academic') {

@@ -6,7 +6,6 @@ import TagExplorer from "./TagExplorer";
 import { Search, X, ChevronRight, Terminal, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import data from "@/data/portfolio.json";
 import { useLanguage } from "@/context/LanguageContext";
 
 interface Item {
@@ -39,7 +38,6 @@ function PortfolioDetailContent({
     categories,
     initialSelectedItem
 }: PortfolioDetailLayoutProps) {
-    const portfolio = data as any;
     const { t } = useLanguage();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -174,7 +172,7 @@ function PortfolioDetailContent({
             <TagExplorer 
                 selectedTag={selectedTag} 
                 setSelectedTag={setSelectedTag} 
-                portfolio={portfolio} 
+
             />
         </main>
     );

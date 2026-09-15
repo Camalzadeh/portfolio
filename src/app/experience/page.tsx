@@ -1,26 +1,14 @@
-"use client";
-import data from "@/data/portfolio.json";
-import PortfolioDetailLayout from "@/components/PortfolioDetailLayout";
-import { useLanguage } from "@/context/LanguageContext";
+// SERVER komponenti. Data burada, serverdə oxunur; client-ə yalnız bu
+// səhifənin göstərdiyi dörd element keçir.
+//
+// Sıralama da SQL-dədir. Köhnə kod `sort_date` adlı sahəyə görə sıralayırdı —
+// o sahə MƏNBƏ DATASINDA HEÇ VAXT OLMAYIB, yəni müqayisə həmişə boş sətirlər
+// arasında gedirdi və sıralama əslində heç nə etmirdi. İndi sıra `sort_index`
+// ilə bazadan gəlir və admin panelindən idarə olunacaq.
+import { getPortfolioData } from "@/lib/portfolio-data";
+import ExperienceClient from "./ExperienceClient";
 
-export default function ExperiencePage() {
-    const { t } = useLanguage();
-    const expData = data.experience as any;
-
-    // Sort and wrap in a single category for consistency with DetailLayout
-    const items = [...expData.items].sort((a: any, b: any) => (b.sort_date || '').localeCompare(a.sort_date || ''));
-    const categories = [{
-        id: 'all-experience',
-        title: t('experience.title_main'),
-        items: items
-    }];
-
-    return (
-        <PortfolioDetailLayout
-            categoryLabel={t('nav.experience')}
-            titleMain={t('experience.title_main')}
-            titleSub={t('experience.title_sub')}
-            categories={categories}
-        />
-    );
+export default async function ExperiencePage() {
+    const data = await getPortfolioData();
+    return <ExperienceClient items={data.experience.items} />;
 }

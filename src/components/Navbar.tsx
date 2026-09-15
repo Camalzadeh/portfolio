@@ -7,11 +7,17 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
 import { Menu, X, Globe, ChevronDown, Moon, Sun, Command } from "lucide-react";
 import { useNavConfig } from "@/hooks/useNavConfig";
-import portfolioData from "@/data/portfolio.json";
+import type { NavData } from "@/lib/portfolio-data";
 import { Search as SearchIcon } from "lucide-react";
 import SearchModal from "./SearchModal";
 
-export default function Navbar() {
+// Naviqasiya datasi PROP ilə gəlir, import ilə yox.
+//
+// Navbar `layout.tsx`-dədir, yəni saytın hər səhifəsindədir. `portfolio.json`
+// buradan import olunanda bütün dataset paylaşılan JS chunk-ına düşürdü və
+// hər ziyarətçi onu hər səhifədə yükləyirdi. İndi server komponenti yalnız
+// lazım olanı — on doqquz id və başlıq — ötürür.
+export default function Navbar({ navData }: { navData: NavData }) {
   const pathname = usePathname();
   const { language, setLanguage, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -19,7 +25,7 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const navConfig = useNavConfig(portfolioData);
+  const navConfig = useNavConfig(navData);
 
   useEffect(() => {
     // Smoother scroll check

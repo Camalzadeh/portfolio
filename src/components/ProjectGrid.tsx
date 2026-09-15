@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import TagExplorer from "./TagExplorer";
-import portfolioData from "@/data/portfolio.json";
 
 interface ProjectItem {
     id: string;
@@ -59,7 +58,6 @@ export default function ProjectGrid({ projects }: { projects: ProjectItem[] }) {
             <TagExplorer 
                 selectedTag={selectedTag} 
                 setSelectedTag={setSelectedTag} 
-                portfolio={portfolioData} 
             />
         </div>
     );
