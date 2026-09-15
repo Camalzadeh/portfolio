@@ -3,12 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node scripts/init.js && next dev",
-    "build": "node scripts/init.js && next build",
+    "dev": "next dev",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:import": "node scripts/import-json.mjs"
+    "db:import": "node scripts/import-json.mjs",
+    "db:verify": "node scripts/verify-data-parity.mjs",
+    "data:aggregate": "node scripts/init.js"
   },
   "dependencies": {
     "caniuse-lite": "^1.0.30001770",
