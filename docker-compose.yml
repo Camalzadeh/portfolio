@@ -1,0 +1,62 @@
+# Yerli inkişaf mühiti. Maşına Node, npm və ya PostgreSQL QURULMUR — hamısı
+# konteynerdədir.
+#
+#   docker compose up -d db                      # yalnız baza
+#   docker compose run --rm tools npm install    # asılılıqlar
+#   docker compose run --rm tools npm run db:migrate
+#   docker compose run --rm tools npm run db:import -- --dry-run
+#
+# ⚠️ BU FAYL PRODUKSİYA ÜÇÜN DEYİL. Hostda tətbiq ortaq PostgreSQL
+# instansiyasına qoşulur və burada baza konteyneri yoxdur; oradakı compose
+# tərifi ayrıca yerdədir və bu repoda deyil.
+
+name: portfolio-dev
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: portfolio-dev-db
+    environment:
+      POSTGRES_USER: portfolio
+      POSTGRES_DB: portfolio
+      # Yalnız yerli mühit üçündür və heç bir yerdə təkrar olunmur.
+      # Produksiya parolu hostda yaranır və bu repoya heç vaxt düşmür.
+      POSTGRES_PASSWORD: devonly
+    ports:
+      # Yalnız loopback-ə bağlanır — eyni şəbəkədəki başqa maşın görməsin.
+      #
+      # Port DƏYİŞDİRİLƏ BİLƏNDİR və bunun səbəbi var: 55432 sabit yazılmışdı və
+      # sahibin başqa layihəsi (`code-dev-db-1`) onu artıq tutmuşdu, ona görə
+      # `compose up` "port is already allocated" ilə düşdü. Bir maşında bir neçə
+      # layihə olanda sabit port gec-tez toqquşur.
+      #   PORTFOLIO_DB_PORT=55500 docker compose up -d db
+      - "127.0.0.1:${PORTFOLIO_DB_PORT:-55442}:5432"
+    volumes:
+      - devdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Skriptləri işlətmək üçün birdəfəlik konteyner. `up` ilə qalxmır.
+  tools:
+    image: node:22-alpine
+    working_dir: /app
+    profiles: ["tools"]
+    volumes:
+      - .:/app
+      - npmcache:/root/.npm
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: portfolio
+      DB_USER: portfolio
+      DB_PASSWORD: devonly
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  devdata:
+  npmcache:
