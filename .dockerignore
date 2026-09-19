@@ -1,0 +1,42 @@
+# Qurma konteksti. Buradakı hər sətir image-ə düşə biləcək bir şeyi kəsir.
+
+# Asılılıqlar konteksdən GETMİR — `npm ci` onları image-in içində qurur.
+# Host `node_modules`-u Windows/Linux fərqi ilə gələ bilər və native modul
+# olmasa da, 500 MB-lıq konteksti şəbəkədən keçirməyin mənası yoxdur.
+node_modules
+.next
+out
+build
+coverage
+
+# Tarixçə image-də qalmamalıdır: içində köhnə sirlər ola bilər. Workflow bunu
+# ayrıca yoxlayır (`test ! -d /app/.git`), yəni bu sətir pozulsa qapı tutur.
+.git
+.gitignore
+.gitattributes
+.github
+
+# Sirlər. `.env.example` nümunədir və heç bir real dəyər saxlamır, amma image-ə
+# də lazım deyil.
+.env
+.env.*
+
+# Yerli inkişaf mühiti — hostda işlənmir və içindəki dev parolları image-də
+# görünməməlidir.
+docker-compose.yml
+
+# Yüklənən fayllar. Hostda bunun yerini volume tutur; yerli sınaq faylları
+# image-ə düşməməlidir.
+data
+
+# Sənədlər və köhnə artefaktlar
+README.md
+db/README.md
+*.md
+tsconfig.tsbuildinfo
+.vercel
+
+# İdxal mənbəyi: image bazadan oxuyur, bu fayllardan yox. `extracted_data.json`
+# ayrıca qeyd olunur — 186 KB-dır və başqa maşının mütləq yollarını saxlayır.
+extracted_data.json
+src/data

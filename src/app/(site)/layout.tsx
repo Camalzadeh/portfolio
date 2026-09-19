@@ -1,6 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { getNavData, getUiTranslations } from "@/lib/portfolio-data";
+import { readSettings } from "@/lib/site-settings";
+import { getNavData, getSettings, getUiTranslations } from "@/lib/portfolio-data";
 
 import { Providers } from "./Providers";
 
@@ -16,14 +17,15 @@ export default async function SiteLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // İkisi paralel gedir: biri o birini gözləməli deyil.
-  const [navData, uiTranslations] = await Promise.all([
+  // Üçü də paralel gedir: biri o birini gözləməli deyil.
+  const [navData, uiTranslations, settings] = await Promise.all([
     getNavData(),
     getUiTranslations(),
+    getSettings(),
   ]);
 
   return (
-    <Providers translations={uiTranslations}>
+    <Providers translations={uiTranslations} settings={readSettings(settings)}>
       <div className="bg-glow">
         <div className="glow-1"></div>
         <div className="glow-2"></div>

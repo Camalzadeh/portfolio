@@ -3,10 +3,13 @@ import React from "react";
 import Link from "next/link";
 import { Linkedin, Github, Mail, ExternalLink, ChevronRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import socials from "@/data/socials.json";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function Footer() {
     const { t } = useLanguage();
+    // Sosial linklər bazadan gəlir. Biri silinibsə o düymə çıxmır — aşağıda
+    // hər biri şərtlidir.
+    const { socials } = useSettings();
 
     return (
         <footer id="contact" className="container mt-32 border-t border-border py-24">
@@ -30,9 +33,9 @@ export default function Footer() {
                 </div>
 
                 <div className="flex gap-4">
-                    <SocialButton href={socials.linkedin} icon={<Linkedin size={20} />} />
-                    <SocialButton href={socials.github} icon={<Github size={20} />} />
-                    <SocialButton href={`mailto:${socials.email}`} icon={<Mail size={20} />} />
+                    {socials.linkedin && <SocialButton href={socials.linkedin} icon={<Linkedin size={20} />} />}
+                    {socials.github && <SocialButton href={socials.github} icon={<Github size={20} />} />}
+                    {socials.email && <SocialButton href={`mailto:${socials.email}`} icon={<Mail size={20} />} />}
                 </div>
             </div>
 

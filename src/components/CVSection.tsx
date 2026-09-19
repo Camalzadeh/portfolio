@@ -3,10 +3,12 @@ import React from "react";
 import { motion } from "framer-motion";
 import { FileText, Download, Eye, Globe } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import cvConfig from "@/data/cv_config.json";
+import { useSettings } from "@/context/SettingsContext";
 
 export default function CVSection() {
     const { t } = useLanguage();
+    // CV fayllarının adları bazadadır — paneldən yeni PDF adı verilə bilir.
+    const { cv } = useSettings();
 
     return (
         <section id="resume" className="container py-24 px-6 sm:px-12">
@@ -39,7 +41,7 @@ export default function CVSection() {
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                     <CVCard
                         lang="English"
-                        fileName={cvConfig.en}
+                        fileName={cv.en ?? ""}
                         badge="International"
                         icon={<Globe size={20} className="text-secondary" />}
                         downloadLabel={t('cv.download')}
@@ -47,7 +49,7 @@ export default function CVSection() {
                     />
                     <CVCard
                         lang="Azərbaycanca"
-                        fileName={cvConfig.az}
+                        fileName={cv.az ?? ""}
                         badge="Local"
                         icon={<FileText size={20} className="text-accent" />}
                         downloadLabel={t('cv.download')}

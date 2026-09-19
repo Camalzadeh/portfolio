@@ -1,0 +1,331 @@
+name: Image
+
+# Image-i BURADA qurur, tətbiqin işlədiyi yerdə yox.
+#
+# Səbəb: host paylaşılandır, 4 GB-dır və onun 1 GB-ı artıq PostgreSQL-dədir.
+# `docker build` orada npm qatını, `next build`-in artefaktlarını və köhnə
+# layer-ləri diskdə saxlamağı tələb edərdi. Host yalnız hazır image çəkir.
+#
+# DEPLOY BURADAN EDİLMİR. GitHub Actions-a SSH açarı verilmir: bu host bütün
+# layihələri daşıyır və CI secret-ində duran açar GitHub tərəfindəki hər hansı
+# kompromisi (zəhərli action, sızmış token, pis asılılıq) host üzərində shell-ə
+# çevirərdi. Əvəzinə host özü registri yoxlayır — `infra/scripts/deploy.sh`,
+# 5 dəqiqədən bir, `AUTO_DEPLOY=1`.
+#
+# Axın belədir:
+#
+#   commit → push → bu workflow → ghcr.io `latest` tərpənir → host 5 dəqiqə
+#   içində digest dəyişikliyini görür → baza yedəyi → MİQRASİYA → `up -d` →
+#   sağlamlıq
+#
+# ⚠️ Miqrasiya `code` layihəsindən FƏRQLİ olaraq həqiqətən ayrıca addımdır
+# (`stack.env` → `DEPLOY_MIGRATE`). Burada sxem `create table if not exists`
+# deyil, nömrələnmiş `.sql` fayllarıdır və runner tətbiq olunmuş faylın
+# checksum-unu yoxlayır.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "db/**"
+      - "scripts/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.mjs"
+      - "tailwind.config.js"
+      - "postcss.config.js"
+      - "tsconfig.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/image.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "db/**"
+      - "package.json"
+      - "Dockerfile"
+      - ".github/workflows/image.yml"
+
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "prod teqini də tərpət (onu izləyən deploy bunu götürəcək)"
+        type: boolean
+        default: false
+
+env:
+  REGISTRY: ghcr.io
+  # Paket adı `portfolio`-dur və Actions-ın ÖZÜ yaradır. Əl ilə push edilmiş
+  # paket heç bir repozitoriyaya bağlanmır, ona görə workflow-un
+  # `GITHUB_TOKEN`-i ona yalnız oxu icazəsi alır və push `denied:
+  # permission_denied: read_package` verir. `code` layihəsində məhz bu baş
+  # verdi — ona görə buraya əl ilə heç nə push edilməməlidir.
+  IMAGE_NAME: ${{ github.repository_owner }}/portfolio
+
+jobs:
+  # ===========================================================================
+  # yoxlama — image qurulmadan əvvəl
+  # ===========================================================================
+  check:
+    name: Yoxlama
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Tiplər
+        run: npx tsc --noEmit
+
+      # `next build` BAZASIZ keçməlidir və bu, yoxlanılan bir davranışdır.
+      # `app/layout.tsx`-dəki `force-dynamic` silinsə, Next səhifələri qurma
+      # zamanı prerender etməyə çalışar və bu addım `ECONNREFUSED` ilə düşər —
+      # yəni səhv produksiyada yox, burada görünər.
+      #
+      # Mühitdə qəsdən HEÇ BİR `DB_*` dəyişəni yoxdur.
+      - name: Qurma (bazasız)
+        run: npm run build
+
+      # Miqrasiya fayllarının sətir sonları. Runner tətbiq olunmuş faylın
+      # checksum-unu saxlayır; CRLF ilə commit olunmuş fayl Linux-da başqa hash
+      # verir və hostda "məzmunu dəyişib" deyə deploy-u dayandırır. Bir dəfə
+      # baş verib (`.gitattributes` ona görə var), ona görə qapı burada.
+      - name: Miqrasiyalarda CRLF yoxdur
+        run: |
+          set -e
+          if grep -rlU $'\r' db/migrations/ 2>/dev/null; then
+            echo "Yuxarıdakı .sql fayllarında CRLF var — .gitattributes pozulub."
+            exit 1
+          fi
+          echo "sətir sonları təmizdir"
+
+  # ===========================================================================
+  # image — qur, canlı Postgres-ə qarşı sına, göndər
+  # ===========================================================================
+  image:
+    name: Qur və göndər
+    needs: check
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    services:
+      postgres:
+        # Tətbiqin həqiqətən işlədiyi major versiya ilə eyni olmalıdır.
+        image: postgres:18
+        env:
+          POSTGRES_DB: portfolio_smoke
+          POSTGRES_USER: portfolio_smoke
+          POSTGRES_PASSWORD: portfolio_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U portfolio_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # `npm ci` aşağıda idxal skripti üçün lazımdır (`pg` modulu). Keş
+      # olmasa hər gedişdə tam yükləmə deməkdir.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: docker/setup-buildx-action@v3
+
+      # ghcr.io repozitoriya adında böyük hərf qəbul etmir, `repository_owner`
+      # isə hesabın yazılışını olduğu kimi saxlayır.
+      - name: Adı kiçik hərflərə çevir
+        id: img
+        run: |
+          echo "name=$(echo '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Qur
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.img.outputs.name }}:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image-də sirr olmadığını yoxla
+        run: |
+          set -euo pipefail
+
+          # ⚠️ `grep -q … && { exit 1; }` YAZILMIR. `set -e` altında uyğunluq
+          # TAPILMAYANDA grep 1 qaytarır, bu isə yoxlamanı məhz yaxşı halda
+          # partladardı. `if` bu tələni qurmur.
+          found=$(docker run --rm --entrypoint sh ${{ steps.img.outputs.name }}:ci -c \
+            'find /app -maxdepth 3 \( -name ".env*" -o -name "*.pem" -o -name "id_rsa*" \
+              -o -name ".npmrc" -o -name "*.key" \) -not -path "*/node_modules/*" 2>/dev/null' || true)
+
+          if [ -n "$found" ]; then
+            echo "FAIL: image-də sirr ola biləcək fayllar var:"
+            echo "$found"
+            exit 1
+          fi
+
+          # `.git` də olmamalıdır: içində tarixçə və bəzən köhnə sirlər qalır.
+          docker run --rm --entrypoint sh ${{ steps.img.outputs.name }}:ci -c 'test ! -d /app/.git'
+          echo "təmizdir"
+
+      # ---------------------------------------------------------------------
+      # Uçdan-uca sınaq.
+      #
+      # Bu sınaq iki HƏQİQİ səhvi tutmaq üçün yazılıb, ikisi də yalnız hazır
+      # image işlədiləndə göründü — nə `npm run dev`, nə `next build` onları
+      # vermədi:
+      #
+      #   1. `/app/.next/cache` `root`-a məxsus idi, tətbiq isə `node`
+      #      istifadəçisi ilə işləyir. Konteyner QALXDI, `/healthz` 200 verdi,
+      #      amma HƏR səhifə 500 oldu (EACCES). Ona görə aşağıda yalnız
+      #      sağlamlıq deyil, HƏQİQİ SƏHİFƏLƏR yoxlanılır.
+      #   2. `readSettings()` "use client" faylında idi və server layout-dan
+      #      çağırılırdı — produksiya build-ində sərhəd pozuntusu.
+      # ---------------------------------------------------------------------
+      - name: Uçdan-uca sınaq
+        run: |
+          set -euo pipefail
+
+          echo "=== sxem ==="
+          # Miqrasiya image-in İÇİNDƏN işlədilir — hostda da belə olacaq
+          # (`DEPLOY_MIGRATE`). Bu, `db/` və `scripts/migrate.mjs`-in image-ə
+          # düşdüyünü də təsdiqləyir.
+          docker run --rm --network host \
+            -e DB_HOST=localhost -e DB_PORT=5432 \
+            -e DB_NAME=portfolio_smoke -e DB_USER=portfolio_smoke \
+            -e DB_PASSWORD=portfolio_smoke \
+            --entrypoint node ${{ steps.img.outputs.name }}:ci scripts/migrate.mjs
+
+          echo "=== məzmun ==="
+          # İdxal image-də deyil (repo faylları lazımdır), ona görə burada,
+          # checkout-dan işlədilir. Sınağın məqsədi boş bazada səhifələrin
+          # sınmadığını yox, HƏQİQİ məzmunla işlədiyini görməkdir.
+          npm ci --no-audit --no-fund --silent
+          DB_HOST=localhost DB_PORT=5432 DB_NAME=portfolio_smoke \
+          DB_USER=portfolio_smoke DB_PASSWORD=portfolio_smoke \
+            node scripts/import-json.mjs --create-missing-tags
+
+          docker run -d --name smoke --network host \
+            -e DB_HOST=localhost -e DB_PORT=5432 \
+            -e DB_NAME=portfolio_smoke -e DB_USER=portfolio_smoke \
+            -e DB_PASSWORD=portfolio_smoke \
+            -e ADMIN_USERNAME=ciadmin \
+            -e 'ADMIN_PASSWORD_HASH=scrypt$16384$8$1$3Fsy5oZu6wuAzUtq9FY6/g==$0oLsTU8f1S2GvqstzTf8KOvLqtMO/L8+AIpBq1YF2gE=' \
+            -e SESSION_SECRET=ci-ucun-imza-aciari-otuz-iki-simvoldan-uzundur \
+            -e MEDIA_DIR=/app/data/media \
+            ${{ steps.img.outputs.name }}:ci
+
+          echo "=== konteynerin sağlam olmasını gözləyirik ==="
+          for i in $(seq 1 30); do
+            state=$(docker inspect -f '{{.State.Status}}' smoke)
+            health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' smoke)
+            echo "  ${i}: ${state}/${health}"
+            if [ "$state" = "exited" ]; then
+              echo "qalxma zamanı düşdü:"; docker logs --tail 80 smoke; exit 1
+            fi
+            [ "$health" = "healthy" ] && break
+            sleep 3
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' smoke)" = "healthy" ] || {
+            echo "sağlam olmadı:"; docker logs --tail 120 smoke; exit 1; }
+
+          B=http://127.0.0.1:3000
+          code() { curl -sS -o /dev/null -w '%{http_code}' --max-time 25 "$@"; }
+
+          echo "=== saytın səhifələri ==="
+          # SAĞLAMLIQ KİFAYƏT DEYİL. `/healthz` yalnız bazaya toxunur; yuxarıda
+          # yazılmış EACCES səhvində o, 200 verməyə davam edirdi.
+          for p in / /projects /academic /experience; do
+            c=$(code "$B$p")
+            echo "  $p -> $c"
+            [ "$c" = "200" ] || { echo "səhifə sınıqdır"; docker logs --tail 120 smoke; exit 1; }
+          done
+
+          echo "=== məzmun həqiqətən render olunur ==="
+          # Yalnız 200 az məlumat verir: boş şablon da 200 qaytarır. Burada
+          # bazadan gələn konkret bir sətir axtarılır.
+          curl -sS --max-time 25 "$B/projects" | grep -qi "guardian" \
+            || { echo "layihələr səhifəsində baza məzmunu yoxdur"; exit 1; }
+
+          echo "=== axtarış ==="
+          curl -sS --max-time 25 "$B/api/search?q=guard" | grep -q '"id"' \
+            || { echo "axtarış nəticə vermir"; exit 1; }
+
+          echo "=== admin qapalıdır ==="
+          case "$(code "$B/admin")" in 30*) ;; *) echo "admin sessiyasız açıldı"; exit 1 ;; esac
+          [ "$(code "$B/admin/login")" = "200" ]
+
+          echo "=== giriş işləyir ==="
+          jar=$(mktemp)
+          aid=$(curl -sS --max-time 25 "$B/admin/login" | grep -o '\$ACTION_ID_[a-z0-9]*' | head -1)
+          [ -n "$aid" ] || { echo "giriş formasında action id tapılmadı"; exit 1; }
+          curl -sS -o /dev/null -c "$jar" --max-time 25 -X POST "$B/admin/login" \
+            -H "Origin: $B" -F "$aid=" -F "username=ciadmin" -F "password=devonly-admin"
+          grep -q portfolio_admin "$jar" || { echo "sessiya cookie-si qoyulmadı"; exit 1; }
+
+          echo "=== panel açılır ==="
+          for p in /admin /admin/items /admin/tags /admin/translations /admin/settings; do
+            c=$(code -b "$jar" "$B$p")
+            echo "  $p -> $c"
+            [ "$c" = "200" ] || { echo "panel səhifəsi sınıqdır"; docker logs --tail 120 smoke; exit 1; }
+          done
+
+          echo "=== media prod-da Node-dan VERİLMİR ==="
+          # Bu route yerli inkişaf üçündür və produksiyada 404 qaytarmalıdır;
+          # faylları Caddy verir. 200 qaytarsa, Caddy qaydası silinəndə səhv
+          # səssizcə gizlənərdi.
+          [ "$(code "$B/media/hec-ne.png")" = "404" ]
+
+          echo "sınaq keçdi"
+
+      - name: Konteyner logu (uğursuzluqda)
+        if: failure()
+        run: docker logs --tail 200 smoke || true
+
+      - name: Registriyə giriş
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Teqlər
+        id: meta
+        if: github.event_name != 'pull_request'
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.img.outputs.name }}
+          tags: |
+            type=raw,value=latest
+            type=sha,format=short
+            type=raw,value={{date 'YYYYMMDD-HHmmss'}}
+            type=raw,value=prod,enable=${{ inputs.release == true }}
+
+      - name: Göndər
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
