@@ -57,6 +57,48 @@ services:
       db:
         condition: service_healthy
 
+  # Yerli inkişaf serveri. `up` ilə qalxmır (profil arxasındadır), çünki
+  # gündəlik işin çoxu skriptlərdir:
+  #
+  #   docker compose --profile dev up web      # http://localhost:3000
+  #
+  # Admin paneli yalnız bu xidmətlə sınana bilir — `next build` sirləri
+  # oxumur və panel mühit dəyişənləri olmadan giriş verə bilmir.
+  web:
+    image: node:22-alpine
+    container_name: portfolio-dev-web
+    working_dir: /app
+    profiles: ["dev"]
+    command: npm run dev
+    ports:
+      - "127.0.0.1:${PORTFOLIO_WEB_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - npmcache:/root/.npm
+      # Yüklənən fayllar. Hostda bunun yerində adlandırılmış volume var və
+      # Caddy onu read-only oxuyur; burada sadəcə repo içindəki qovluqdur və
+      # `.gitignore`-dadır.
+      - ./data/media:/app/data/media
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: portfolio
+      DB_USER: portfolio
+      DB_PASSWORD: devonly
+
+      # YALNIZ YERLİ MÜHİT ÜÇÜNDÜR. Parol `devonly-admin`-dir və hash-i də
+      # buradadır — yəni bu dəyərlər sirr deyil və heç bir yerdə təkrar
+      # olunmur. Produksiya dəyərləri hostda, /srv/secrets/ altında yaranır
+      # və bu repoya heç vaxt düşmür.
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD_HASH: "scrypt$$16384$$8$$1$$3Fsy5oZu6wuAzUtq9FY6/g==$$0oLsTU8f1S2GvqstzTf8KOvLqtMO/L8+AIpBq1YF2gE="
+      SESSION_SECRET: yerli-inkisaf-ucun-imza-aciari-32-simvoldan-uzun
+
+      MEDIA_DIR: /app/data/media
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   devdata:
   npmcache:

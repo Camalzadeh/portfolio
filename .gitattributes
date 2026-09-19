@@ -1,0 +1,9 @@
+# Miqrasiya fayllarının sətir sonları SABİT olmalıdır.
+#
+# `scripts/migrate.mjs` tətbiq olunmuş miqrasiyanın məzmununu checksum ilə
+# yoxlayır. Windows iş nüsxəsində git faylı CRLF ilə açanda eyni commit
+# fərqli hash verir və runner heç kimin dəyişmədiyi faylı "dəyişib" sayıb
+# dayanır — ölçüldü, dev bazasında məhz bu baş verdi.
+#
+# Runner özü də normallaşdırır, amma səbəb buradadır.
+*.sql text eol=lf

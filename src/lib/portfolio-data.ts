@@ -16,6 +16,7 @@
 
 import { unstable_cache } from 'next/cache';
 
+import { ACADEMIC_CATEGORIES } from '@/lib/academic-categories';
 import { query } from '@/lib/db';
 
 // Bütün oxuma funksiyaları bu teqlə keşlənir. Admin paneli nəyisə dəyişəndə
@@ -70,13 +71,6 @@ interface ItemRow {
     legacy_folder: string | null;
 }
 
-const ACADEMIC_CATEGORIES = [
-    { id: 'university', title: 'University' },
-    { id: 'courses', title: 'Courses' },
-    { id: 'certifications', title: 'Certifications' },
-    { id: 'extra_activities', title: 'Achievements & Activities' },
-    { id: 'research', title: 'Research' },
-];
 
 function buildItem(
     row: ItemRow,

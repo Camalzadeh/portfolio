@@ -42,3 +42,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# admin panelinden yuklenen fayllar. Yerli inkisafda MEDIA_DIR teyin
+# olunmasa buraya yazilir; hostda bu qovlugun yerini volume tutur, yeni
+# fayllarin repoda isi yoxdur.
+/data/

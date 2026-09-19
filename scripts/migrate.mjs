@@ -21,8 +21,20 @@ import pg from 'pg';
 
 const MIGRATIONS_DIR = path.join(process.cwd(), 'db', 'migrations');
 
+// Checksum SƏTIR SONLARINDAN ASILI OLMAMALIDIR.
+//
+// Ölçüldü: eyni commit-dəki `0001_init.sql` Windows iş nüsxəsində CRLF,
+// Linux-da LF idi (git `core.autocrlf` ilə çevirir), yəni eyni fayl iki
+// fərqli hash verdi — `ebdb94f418cbeb3b` və `9176022151431c5e`. Nəticədə
+// runner heç kimin dəyişmədiyi miqrasiyanı "məzmunu dəyişib" deyə rədd etdi
+// və yeni miqrasiyalar tətbiq olunmadı.
+//
+// Səbəb SQL-in özündə deyil — PostgreSQL üçün CRLF və LF eynidir. Ona görə
+// müqayisə normallaşdırılmış mətnin üzərindədir. (`.gitattributes` `*.sql`
+// üçün LF-i məcbur edir; bu isə ikinci sıra müdafiədir, çünki fayl repoya
+// başqa yolla da düşə bilər.)
 function sha256(s) {
-    return createHash('sha256').update(s).digest('hex').slice(0, 16);
+    return createHash('sha256').update(s.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16);
 }
 
 async function main() {
