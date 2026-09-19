@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import Navbar from "@/components/Navbar";
-import { getNavData } from "@/lib/portfolio-data";
-import Footer from "@/components/Footer";
 
 // QURMA VAXTI BAZA YOXDUR — və bu, qəsdən belədir.
 //
@@ -11,10 +8,10 @@ import Footer from "@/components/Footer";
 // qurma zamanı prerender etməyə çalışır və qurma `ECONNREFUSED` ilə düşür —
 // ölçüldü, `/_not-found` səhifəsində.
 //
-// `force-dynamic` layout-da təyin olunur və altındakı BÜTÜN route-lara şamil
-// olunur. Bunun qiyməti hər sorğuda render deyil: data oxunuşları
-// `unstable_cache` ilə teqlənib, yəni baza yalnız keş köhnələndə və ya admin
-// `revalidateTag` çağıranda oxunur.
+// `force-dynamic` KÖK layout-da təyin olunur və altındakı BÜTÜN route-lara —
+// həm sayta, həm admin panelinə — şamil olunur. Bunun qiyməti hər sorğuda
+// bazaya getmək deyil: saytın data oxunuşları `unstable_cache` ilə teqlənib,
+// yəni baza yalnız keş köhnələndə və ya admin `revalidateTag` çağıranda oxunur.
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
@@ -22,35 +19,20 @@ export const metadata: Metadata = {
   description: "Portfolio of Humbat Jamalzadeh - Software Engineer specializing in Flutter, Django, and DevOps.",
 };
 
-import { Providers } from "./Providers";
-
-// SERVER komponentidir — `"use client"` yoxdur və olmamalıdır.
+// Kök layout yalnız `<html>`, `<body>` və qlobal stildən ibarətdir.
 //
-// Naviqasiya datası burada, serverdə oxunur və Navbar-a prop kimi ötürülür.
-// Navbar hər səhifədədir, ona görə buradan keçən hər bayt hər səhifədə
-// ödənilir; `getNavData()` yalnız id və başlıq gətirir.
-export default async function RootLayout({
+// Navbar, Footer və brauzer kontekstləri BURADA DEYİL, `(site)` qrupundadır.
+// Səbəb admin panelidir: o, saytın naviqasiyasını daşımamalıdır və hər admin
+// səhifəsində `getNavData()` sorğusu getməməlidir. Route qrupu URL-ə təsir
+// etmir — `(site)/projects/page.tsx` yenə də `/projects`-dir.
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const navData = await getNavData();
-
   return (
     <html lang="en">
-      <body>
-        <Providers>
-          <div className="bg-glow">
-            <div className="glow-1"></div>
-            <div className="glow-2"></div>
-          </div>
-          <Navbar navData={navData} />
-          <main className="min-h-screen">
-            {children}
-          </main>
-          <Footer />
-        </Providers>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

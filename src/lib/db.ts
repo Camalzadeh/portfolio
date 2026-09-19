@@ -53,3 +53,30 @@ export async function query<T = unknown>(text: string, params?: unknown[]): Prom
     const res = await pool.query(text, params as never[]);
     return res.rows as T[];
 }
+
+// Bir neçə yazını bir tranzaksiyada aparır. Admin panelində buna ehtiyac var,
+// çünki tək bir "yadda saxla" əməliyyatı bir neçə cədvələ toxunur: elementin
+// özü, teq bağları və tərcümələr. Yarısı tətbiq olunmuş redaktə bazanı
+// formada qoyur ki, səhifə həm köhnə, həm yeni məlumatı göstərir.
+//
+// Bağlantı MÜTLƏQ geri qaytarılır (`finally`), yoxsa hovuzdakı dörd
+// bağlantıdan biri həmişəlik itər və dördüncü səhvdən sonra tətbiq donar.
+export async function transaction<T>(
+    fn: (q: <R = unknown>(text: string, params?: unknown[]) => Promise<R[]>) => Promise<T>,
+): Promise<T> {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const result = await fn(async <R,>(text: string, params?: unknown[]) => {
+            const res = await client.query(text, params as never[]);
+            return res.rows as R[];
+        });
+        await client.query('COMMIT');
+        return result;
+    } catch (err) {
+        await client.query('ROLLBACK').catch(() => { /* bağlantı onsuz da sınıqdırsa susdur */ });
+        throw err;
+    } finally {
+        client.release();
+    }
+}

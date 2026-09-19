@@ -1,9 +1,9 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect } from 'react';
-
-import translationsData from '@/data/translations.json';
+import React, { createContext, useContext, useState } from 'react';
 
 type Language = 'en' | 'az';
+
+export type UiTranslations = Record<string, Record<string, string>>;
 
 interface LanguageContextType {
     language: Language;
@@ -11,16 +11,27 @@ interface LanguageContextType {
     t: (key: string) => string;
 }
 
-const translations = translationsData as Record<Language, Record<string, string>>;
-
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
+// İnterfeys mətnləri ARTIQ `@/data/translations.json`-dan gəlmir — bazadan
+// gəlir və serverdə oxunub prop kimi ötürülür.
+//
+// Səbəb admin panelidir: mətn JSON faylında olduğu müddətcə onu dəyişmək üçün
+// repoya commit və yenidən deploy lazım idi, yəni `ui_translations` cədvəli
+// doldurulsa da saytda heç nə dəyişmirdi. İndi admin panelindəki redaktə
+// `revalidateTag` ilə saytın hər səhifəsinə çatır.
+export function LanguageProvider({
+    children,
+    translations,
+}: {
+    children: React.ReactNode;
+    translations: UiTranslations;
+}) {
     const [language, setLanguage] = useState<Language>('en');
 
-    const t = (key: string) => {
-        return translations[language][key] || key;
-    };
+    // Açar tapılmasa açarın özü qaytarılır — köhnə davranış belə idi və
+    // saxlanılır: yarımçıq tərcümə boş yer yox, heç olmasa açar adı göstərsin.
+    const t = (key: string) => translations[language]?.[key] || key;
 
     return (
         <LanguageContext.Provider value={{ language, setLanguage, t }}>

@@ -1,0 +1,67 @@
+/* Admin panelinin stilləri. Yalnız admin layout-u bu faylı import edir, ona
+ * görə saytın öz səhifələri bu qaydaların heç birini daşımır.
+ *
+ * Niyə ayrıca fayl və `@apply`: `globals.css`-də `button { all: unset }` var,
+ * yəni hər düymə sıfırdan geyindirilməlidir. Otuz formada eyni on beş Tailwind
+ * sinfini təkrarlamaqdansa, onların adı bir yerdə durur. Panel dizayn sistemi
+ * deyil — yeddi sinif kifayətdir. */
+
+.adm-card {
+    @apply rounded-lg border border-border bg-surface p-5;
+}
+
+.adm-label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-text-secondary;
+}
+
+.adm-hint {
+    @apply mt-1.5 block text-xs leading-relaxed text-text-secondary;
+}
+
+.adm-input,
+.adm-textarea,
+.adm-select {
+    @apply w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text-primary
+           outline-none transition-colors placeholder:text-text-secondary
+           focus:border-accent;
+}
+
+.adm-textarea {
+    @apply font-mono leading-relaxed;
+}
+
+.adm-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-border
+           px-3.5 py-2 text-sm font-semibold text-text-primary transition-colors
+           hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.adm-btn-primary {
+    @apply border-transparent bg-accent text-background hover:brightness-110;
+}
+
+.adm-btn-danger {
+    @apply border-transparent bg-red-500/15 text-red-300 hover:bg-red-500/25;
+}
+
+.adm-table {
+    @apply w-full border-collapse text-sm;
+}
+
+.adm-table th {
+    @apply border-b border-border px-3 py-2 text-left text-xs font-semibold
+           uppercase tracking-wide text-text-secondary;
+}
+
+.adm-table td {
+    @apply border-b border-border px-3 py-2 align-middle;
+}
+
+.adm-table tbody tr:hover {
+    @apply bg-surface-hover;
+}
+
+.adm-badge {
+    @apply inline-flex items-center rounded border border-border px-1.5 py-0.5
+           text-[11px] font-medium text-text-secondary;
+}
