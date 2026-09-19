@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import DeleteButton from '@/components/admin/DeleteButton';
 import ItemForm from '@/components/admin/ItemForm';
 import MediaPanel from '@/components/admin/MediaPanel';
-import { getItem, listCategories, listMedia, listTags } from '@/lib/admin-data';
+import { getItem, listAllTags, listCategories, listMedia } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 
 import { deleteItemAction, saveItemAction } from '../actions';
@@ -32,7 +32,7 @@ export default async function EditItemPage({
     if (!item) notFound();
 
     const [tags, categories, media] = await Promise.all([
-        listTags(),
+        listAllTags(),
         listCategories(),
         listMedia(id),
     ]);

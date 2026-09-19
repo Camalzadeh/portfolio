@@ -200,6 +200,62 @@ export async function getStats(): Promise<Stats> {
 
 // --- elementlər -------------------------------------------------------------
 
+// --- səhifələmə -------------------------------------------------------------
+
+// Siyahılar SERVERDƏ kəsilir, brauzerdə yox.
+//
+// Hazırda 37 element var və hamısını bir səhifədə vermək işləyərdi. Bu, elə
+// belə "gələcək üçün" deyil: dataset bu panel vasitəsilə böyüyəcək, və sərhəd
+// keçiləndə səhifə səssizcə yavaşlamır — o vaxta qədər yüz element hər açılışda
+// yüz `count(*)` alt-sorğusu və yüz sətirlik HTML deməkdir.
+//
+// Ümumi say AYRICA sorğu ilə alınmır: `count(*) OVER ()` eyni gedişdə gəlir.
+// İki sorğu olsaydı, onların arasında yazılan sətir "12 nəticə" deyib 11 sətir
+// göstərməyə imkan verərdi.
+export interface Page<T> {
+    rows: T[];
+    total: number;
+    page: number;
+    perPage: number;
+    pages: number;
+}
+
+// ILIKE-da `%`, `_` və `\` xüsusi mənalıdır. Qaçırılmasa, başlığında `_` olan
+// elementi axtarmaq istənilən bir simvola uyğun gələn nümunə verər — yəni
+// axtarış nəticəsi səssizcə yanlış olar.
+export function likePattern(value: string): string {
+    return '%' + value.replace(/[%_\\]/g, (m) => '\\' + m) + '%';
+}
+
+/** Səhifə nömrəsini təhlükəsiz oxuyur — `?page=abc` və `?page=-3` 1-ə düşür. */
+export function readPage(value: string | undefined): number {
+    const n = Number(value);
+    return Number.isInteger(n) && n > 0 ? n : 1;
+}
+
+function buildPage<T>(rows: (T & { total?: string })[], page: number, perPage: number): Page<T> {
+    // Say `count(*) OVER ()`-dən gəlir, yəni HƏR sətirdə təkrarlanır. Boş
+    // nəticədə heç bir sətir yoxdur və say da yoxdur — sıfır doğru cavabdır.
+    const total = Number(rows[0]?.total ?? 0);
+
+    // `total` sütunu sətirlərdən çıxarılır: o, sorğunun texniki əlavəsidir,
+    // sətrin öz sahəsi deyil, və komponentlərə sızsa "hər elementin total-ı
+    // var" kimi görünərdi.
+    const clean = rows.map((row) => {
+        const copy = { ...row };
+        delete copy.total;
+        return copy as unknown as T;
+    });
+
+    return {
+        rows: clean,
+        total,
+        page,
+        perPage,
+        pages: Math.max(1, Math.ceil(total / perPage)),
+    };
+}
+
 export interface ItemListRow {
     id: string;
     type: string;
@@ -214,7 +270,24 @@ export interface ItemListRow {
     has_az: boolean;
 }
 
-export async function listItems(filter: { type?: string; q?: string } = {}): Promise<ItemListRow[]> {
+export interface ItemFilter {
+    type?: string;
+    subtype?: string;
+    q?: string;
+    /** 'published' | 'draft' — boş: hamısı */
+    state?: string;
+    /** yalnız bu teqi daşıyanlar */
+    tag?: string;
+    /** '1' — yalnız azərbaycanca başlığı olmayanlar */
+    missingAz?: string;
+    /** 'title' | 'updated' — boş: növ + sıra (saytdakı sıra) */
+    sort?: string;
+    page?: number;
+}
+
+export const ITEMS_PER_PAGE = 25;
+
+export async function listItems(filter: ItemFilter = {}): Promise<Page<ItemListRow>> {
     const where: string[] = [];
     const params: unknown[] = [];
 
@@ -222,12 +295,43 @@ export async function listItems(filter: { type?: string; q?: string } = {}): Pro
         params.push(filter.type);
         where.push(`i.type = $${params.length}`);
     }
+    if (filter.subtype?.trim()) {
+        params.push(filter.subtype.trim());
+        where.push(`i.subtype = $${params.length}`);
+    }
     if (filter.q?.trim()) {
-        params.push(`%${filter.q.trim().replace(/[%_]/g, (m) => '\\' + m)}%`);
-        where.push(`(i.title ILIKE $${params.length} OR i.id ILIKE $${params.length})`);
+        // Başlıq, id VƏ təsvir. Əvvəl yalnız ilk ikisi idi; elementi çox olan
+        // siyahıda adamın yadında qalan tez-tez təsvirdəki sözdür.
+        params.push(likePattern(filter.q.trim()));
+        where.push(`(i.title ILIKE $${params.length} OR i.id ILIKE $${params.length}
+                     OR i.description ILIKE $${params.length})`);
+    }
+    if (filter.state === 'published') where.push('i.published');
+    if (filter.state === 'draft') where.push('NOT i.published');
+
+    if (filter.tag?.trim()) {
+        params.push(filter.tag.trim());
+        where.push(`EXISTS (SELECT 1 FROM item_tags it
+                            WHERE it.item_id = i.id AND it.tag_id = $${params.length})`);
+    }
+    if (filter.missingAz === '1') {
+        where.push(`NOT EXISTS (SELECT 1 FROM item_translations t
+                                WHERE t.item_id = i.id AND t.lang = 'az'
+                                  AND coalesce(t.title, '') <> '')`);
     }
 
-    const rows = await query<ItemListRow & { tag_count: string; media_count: string }>(`
+    // Sıralama istifadəçinin seçimidir, amma SQL-ə birbaşa qoyulmur — seçim
+    // sabit siyahıdandır. Formadan gələn mətni ORDER BY-a yapışdırmaq inyeksiya
+    // yoludur və parametr kimi ötürmək də işləmir.
+    const order =
+        filter.sort === 'title'   ? 'i.title, i.id'
+      : filter.sort === 'updated' ? 'i.updated_at DESC, i.id'
+      : 'i.type, i.sort_index, i.id';
+
+    const page = filter.page && filter.page > 0 ? filter.page : 1;
+    params.push(ITEMS_PER_PAGE, (page - 1) * ITEMS_PER_PAGE);
+
+    const rows = await query<ItemListRow & { tag_count: string; media_count: string; total: string }>(`
         SELECT i.id, i.type, i.subtype, i.title, i.published, i.sort_index,
                i.date_year, i.date_month,
                (SELECT count(*) FROM item_tags it WHERE it.item_id = i.id)::text AS tag_count,
@@ -235,17 +339,34 @@ export async function listItems(filter: { type?: string; q?: string } = {}): Pro
                EXISTS (
                    SELECT 1 FROM item_translations t
                    WHERE t.item_id = i.id AND t.lang = 'az' AND coalesce(t.title, '') <> ''
-               ) AS has_az
+               ) AS has_az,
+               count(*) OVER ()::text AS total
         FROM items i
         ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-        ORDER BY i.type, i.sort_index, i.id
+        ORDER BY ${order}
+        LIMIT $${params.length - 1} OFFSET $${params.length}
     `, params);
 
-    return rows.map((r) => ({
-        ...r,
-        tag_count: Number(r.tag_count),
-        media_count: Number(r.media_count),
-    }));
+    const result = buildPage<ItemListRow>(
+        rows.map((r) => ({
+            ...r,
+            tag_count: Number(r.tag_count),
+            media_count: Number(r.media_count),
+        })),
+        page,
+        ITEMS_PER_PAGE,
+    );
+    return result;
+}
+
+/** Süzgəc siyahısı üçün mövcud alt-kateqoriyalar — sabit siyahı deyil, bazadakılar. */
+export async function listSubtypes(): Promise<{ type: string; subtype: string; count: number }[]> {
+    const rows = await query<{ type: string; subtype: string; count: string }>(`
+        SELECT type, subtype, count(*)::text AS count
+        FROM items WHERE subtype IS NOT NULL
+        GROUP BY type, subtype ORDER BY type, subtype
+    `);
+    return rows.map((r) => ({ ...r, count: Number(r.count) }));
 }
 
 export interface ItemDetail {
@@ -443,7 +564,59 @@ export interface CategoryRow {
     tag_count: number;
 }
 
-export async function listTags(): Promise<TagRow[]> {
+export const TAGS_PER_PAGE = 60;
+
+export interface TagFilter {
+    category?: string;
+    q?: string;
+    /** '1' — yalnız heç bir elementdə işlənməyənlər */
+    unused?: string;
+    page?: number;
+}
+
+/**
+ * Teqlər — süzülmüş və səhifələnmiş.
+ *
+ * Süzgəc SQL-dədir, brauzerdə yox. Əvvəl bütün 182 teq gətirilib səhifədə
+ * `filter()` ilə kəsilirdi; o, sayğacı da yanıldırdı — "182 teq" yazıb 12
+ * sətir göstərmək olardı.
+ */
+export async function listTags(filter: TagFilter = {}): Promise<Page<TagRow>> {
+    const where: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter.category?.trim()) {
+        params.push(filter.category.trim());
+        where.push(`t.category_id = $${params.length}`);
+    }
+    if (filter.q?.trim()) {
+        params.push(likePattern(filter.q.trim()));
+        where.push(`(t.id ILIKE $${params.length} OR t.name ILIKE $${params.length})`);
+    }
+    if (filter.unused === '1') {
+        where.push('NOT EXISTS (SELECT 1 FROM item_tags it2 WHERE it2.tag_id = t.id)');
+    }
+
+    const page = filter.page && filter.page > 0 ? filter.page : 1;
+    params.push(TAGS_PER_PAGE, (page - 1) * TAGS_PER_PAGE);
+
+    const rows = await query<Omit<TagRow, 'usage'> & { usage: string; total: string }>(`
+        SELECT t.id, t.name, t.category_id, t.icon_path,
+               count(it.item_id)::text AS usage,
+               count(*) OVER ()::text  AS total
+        FROM tags t
+        LEFT JOIN item_tags it ON it.tag_id = t.id
+        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+        GROUP BY t.id, t.name, t.category_id, t.icon_path
+        ORDER BY t.category_id, t.id
+        LIMIT $${params.length - 1} OFFSET $${params.length}
+    `, params);
+
+    return buildPage<TagRow>(rows.map((r) => ({ ...r, usage: Number(r.usage) })), page, TAGS_PER_PAGE);
+}
+
+/** Element formasının teq seçicisi üçün — orada hamısı lazımdır, səhifələnmir. */
+export async function listAllTags(): Promise<TagRow[]> {
     const rows = await query<Omit<TagRow, 'usage'> & { usage: string }>(`
         SELECT t.id, t.name, t.category_id, t.icon_path,
                count(it.item_id)::text AS usage
@@ -590,16 +763,64 @@ export interface UiTranslationRow {
     az: string | null;
 }
 
-export async function listUiTranslations(): Promise<UiTranslationRow[]> {
+export const UI_PER_PAGE = 40;
+
+export interface UiFilter {
+    q?: string;
+    /** '1' — yalnız AZ qarşılığı olmayanlar */
+    missing?: string;
+    page?: number;
+}
+
+export async function listUiTranslations(filter: UiFilter = {}): Promise<Page<UiTranslationRow>> {
     // Sətirlər açara görə birləşdirilir ki, forma hər dil üçün ayrı sətir
     // göstərməsin — tərcümə edən adam ikisini yan-yana görməlidir.
-    return query<UiTranslationRow>(`
+    //
+    // Süzgəc HAVING-dədir, WHERE-də yox: "AZ-ı yoxdur" şərti qruplaşdırmadan
+    // SONRA bilinir. WHERE-ə `lang <> 'az'` yazmaq açarın EN sətrini də
+    // gizlədərdi və nəticə hər dəfə boş sütun olardı.
+    const having: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter.q?.trim()) {
+        params.push(likePattern(filter.q.trim()));
+        // Açarın özündə DƏ, mətnlərin içində DƏ axtarır. Tərcümə edən adam
+        // çox vaxt açarın adını yox, saytda gördüyü sözü yadda saxlayır.
+        having.push(`(key ILIKE $${params.length}
+                      OR max(value) FILTER (WHERE lang = 'en') ILIKE $${params.length}
+                      OR max(value) FILTER (WHERE lang = 'az') ILIKE $${params.length})`);
+    }
+    if (filter.missing === '1') {
+        having.push(`coalesce(max(value) FILTER (WHERE lang = 'az'), '') = ''`);
+    }
+
+    const page = filter.page && filter.page > 0 ? filter.page : 1;
+    params.push(UI_PER_PAGE, (page - 1) * UI_PER_PAGE);
+
+    const rows = await query<UiTranslationRow & { total: string }>(`
         SELECT key,
                max(value) FILTER (WHERE lang = 'en') AS en,
-               max(value) FILTER (WHERE lang = 'az') AS az
+               max(value) FILTER (WHERE lang = 'az') AS az,
+               count(*) OVER ()::text AS total
         FROM ui_translations
-        GROUP BY key ORDER BY key
+        GROUP BY key
+        ${having.length ? 'HAVING ' + having.join(' AND ') : ''}
+        ORDER BY key
+        LIMIT $${params.length - 1} OFFSET $${params.length}
+    `, params);
+
+    return buildPage<UiTranslationRow>(rows, page, UI_PER_PAGE);
+}
+
+/** Neçə açarın AZ qarşılığı yoxdur — səhifədəki xəbərdarlıq üçün. */
+export async function countMissingAzKeys(): Promise<number> {
+    const rows = await query<{ count: string }>(`
+        SELECT count(*)::text FROM (
+            SELECT key FROM ui_translations GROUP BY key
+            HAVING coalesce(max(value) FILTER (WHERE lang = 'az'), '') = ''
+        ) x
     `);
+    return Number(rows[0]?.count ?? 0);
 }
 
 export async function setUiTranslation(key: string, values: Record<Lang, string | null>): Promise<void> {

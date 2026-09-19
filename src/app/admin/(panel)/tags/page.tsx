@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
 import DeleteButton from '@/components/admin/DeleteButton';
-import { listCategories, listTags } from '@/lib/admin-data';
+import Pagination from '@/components/admin/Pagination';
+import { listCategories, listTags, readPage } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 
 import {
@@ -15,23 +16,33 @@ import {
 export default async function TagsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ category?: string; q?: string; error?: string }>;
+    searchParams: Promise<{
+        category?: string; q?: string; unused?: string; page?: string; error?: string;
+    }>;
 }) {
     await requireSession();
 
     const params = await searchParams;
-    const [allTags, categories] = await Promise.all([listTags(), listCategories()]);
+    const page = readPage(params.page);
 
-    const filter = params.q?.trim().toLowerCase() ?? '';
-    const tags = allTags.filter((t) => {
-        if (params.category && t.category_id !== params.category) return false;
-        if (filter && !t.id.includes(filter) && !t.name.toLowerCase().includes(filter)) return false;
-        return true;
-    });
+    // Süzgəc SQL-dədir. Əvvəl 182 teqin hamısı gətirilib burada `filter()` ilə
+    // kəsilirdi — sayğac da o vaxt yalan danışırdı, çünki başlıqda ümumi say
+    // yazılırdı, cədvəldə isə süzülmüş sətirlər.
+    const [tagPage, categories] = await Promise.all([
+        listTags({ category: params.category, q: params.q, unused: params.unused, page }),
+        listCategories(),
+    ]);
+    const tags = tagPage.rows;
 
     // Süzgəc vəziyyəti URL-dədir, ona görə əməliyyatdan sonra eyni görünüşə
-    // qayıtmaq üçün onu formalara ötürürük.
-    const back = '/admin/tags' + (params.category ? `?category=${params.category}` : '');
+    // qayıtmaq üçün onu formalara ötürürük — köçürmədən sonra siyahının
+    // başına atılmaq 45 teqi bir-bir köçürəndə əsəb yaradır.
+    const backQuery = new URLSearchParams();
+    if (params.category) backQuery.set('category', params.category);
+    if (params.q) backQuery.set('q', params.q);
+    if (params.unused) backQuery.set('unused', params.unused);
+    if (page > 1) backQuery.set('page', String(page));
+    const back = '/admin/tags' + (backQuery.toString() ? `?${backQuery}` : '');
 
     return (
         <div className="space-y-8">
@@ -109,7 +120,7 @@ export default async function TagsPage({
             <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
-                        Teqlər ({tags.length}/{allTags.length})
+                        Teqlər
                     </h2>
                 </div>
 
@@ -128,8 +139,13 @@ export default async function TagsPage({
                         <label className="adm-label" htmlFor="q">Axtarış</label>
                         <input id="q" name="q" defaultValue={params.q ?? ''} className="adm-input w-56" />
                     </div>
+                    <label className="flex items-center gap-2 pb-2 text-sm">
+                        <input type="checkbox" name="unused" value="1"
+                               defaultChecked={params.unused === '1'} />
+                        yalnız işlənməyənlər
+                    </label>
                     <button type="submit" className="adm-btn">Süz</button>
-                    {(params.category || params.q) && (
+                    {(params.category || params.q || params.unused) && (
                         <Link href="/admin/tags" className="text-sm text-text-secondary hover:text-text-primary">
                             təmizlə
                         </Link>
@@ -208,6 +224,15 @@ export default async function TagsPage({
                         ))}
                     </tbody>
                 </table>
+
+                <Pagination
+                    basePath="/admin/tags"
+                    params={{ category: params.category, q: params.q, unused: params.unused }}
+                    page={tagPage.page}
+                    pages={tagPage.pages}
+                    total={tagPage.total}
+                    label="teq"
+                />
 
                 <form action={saveTagAction} className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
                     <span className="text-xs text-text-secondary">Yeni teq:</span>

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
-import { listItems } from '@/lib/admin-data';
+import Pagination from '@/components/admin/Pagination';
+import { listAllTags, listItems, listSubtypes, readPage } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 
 import { togglePublishedAction } from './actions';
@@ -16,15 +17,45 @@ function formatDate(year: number | null, month: number | null): string {
     return month ? `${year}-${String(month).padStart(2, '0')}` : String(year);
 }
 
+interface Params {
+    type?: string;
+    subtype?: string;
+    q?: string;
+    state?: string;
+    tag?: string;
+    missingAz?: string;
+    sort?: string;
+    page?: string;
+    deleted?: string;
+}
+
 export default async function ItemsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ type?: string; q?: string; deleted?: string }>;
+    searchParams: Promise<Params>;
 }) {
     await requireSession();
 
     const params = await searchParams;
-    const items = await listItems({ type: params.type, q: params.q });
+    const page = readPage(params.page);
+
+    // Teq süzgəcinin açılan siyahısı SƏHİFƏLƏNMİR — `listAllTags()` çağırılır.
+    // Səhifələnmiş variantla ilk 60 teq görünərdi və qalanlarına görə süzmək
+    // mümkün olmazdı; üstəlik səbəbi ekranda heç nə ilə bildirilməzdi.
+    const [items, subtypes, allTags] = await Promise.all([
+        listItems({ ...params, page }),
+        listSubtypes(),
+        listAllTags(),
+    ]);
+
+    const subtypeOptions = params.type
+        ? subtypes.filter((s) => s.type === params.type)
+        : subtypes;
+
+    const filtered = Boolean(
+        params.type || params.subtype || params.q || params.state ||
+        params.tag || params.missingAz || params.sort,
+    );
 
     return (
         <div className="space-y-5">
@@ -42,31 +73,86 @@ export default async function ItemsPage({
             )}
 
             {/* Süzgəc adi GET formasıdır — vəziyyət URL-dədir, yəni səhifə
-                yenilənəndə və ya link paylaşılanda eyni siyahı açılır. */}
-            <form className="flex flex-wrap items-end gap-3">
+                yenilənəndə və ya link paylaşılanda eyni siyahı açılır.
+                `page` sahəsi QƏSDƏN YOXDUR: süzgəci dəyişəndə birinci səhifəyə
+                qayıtmaq lazımdır, yoxsa iki nəticə qalanda "7-ci səhifə" boş
+                görünər və adam nəticə yoxdur sanar. */}
+            <form className="grid gap-3 rounded-md border border-border bg-surface p-4 md:grid-cols-4">
+                <div className="md:col-span-2">
+                    <label className="adm-label" htmlFor="q">Axtarış</label>
+                    <input id="q" name="q" defaultValue={params.q ?? ''} className="adm-input"
+                           placeholder="başlıq, id və ya təsvir" />
+                </div>
+
                 <div>
                     <label className="adm-label" htmlFor="type">Növ</label>
-                    <select id="type" name="type" defaultValue={params.type ?? ''} className="adm-select w-44">
+                    <select id="type" name="type" defaultValue={params.type ?? ''} className="adm-select">
                         <option value="">hamısı</option>
                         <option value="project">Layihə</option>
                         <option value="experience">Təcrübə</option>
                         <option value="academic">Akademik</option>
                     </select>
                 </div>
-                <div>
-                    <label className="adm-label" htmlFor="q">Axtarış</label>
-                    <input id="q" name="q" defaultValue={params.q ?? ''} className="adm-input w-64"
-                           placeholder="başlıq və ya id" />
-                </div>
-                <button type="submit" className="adm-btn">Süz</button>
-                {(params.type || params.q) && (
-                    <Link href="/admin/items" className="text-sm text-text-secondary hover:text-text-primary">
-                        təmizlə
-                    </Link>
-                )}
-            </form>
 
-            <p className="text-sm text-text-secondary">{items.length} element</p>
+                <div>
+                    <label className="adm-label" htmlFor="subtype">Alt-kateqoriya</label>
+                    <select id="subtype" name="subtype" defaultValue={params.subtype ?? ''} className="adm-select">
+                        <option value="">hamısı</option>
+                        {subtypeOptions.map((s) => (
+                            <option key={`${s.type}/${s.subtype}`} value={s.subtype}>
+                                {s.subtype} ({s.count})
+                            </option>
+                        ))}
+                    </select>
+                </div>
+
+                <div>
+                    <label className="adm-label" htmlFor="state">Vəziyyət</label>
+                    <select id="state" name="state" defaultValue={params.state ?? ''} className="adm-select">
+                        <option value="">hamısı</option>
+                        <option value="published">dərc olunub</option>
+                        <option value="draft">qaralama</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label className="adm-label" htmlFor="tag">Teq</label>
+                    <select id="tag" name="tag" defaultValue={params.tag ?? ''} className="adm-select">
+                        <option value="">hamısı</option>
+                        {allTags
+                            .filter((t) => t.usage > 0)
+                            .map((t) => (
+                                <option key={t.id} value={t.id}>{t.name} ({t.usage})</option>
+                            ))}
+                    </select>
+                </div>
+
+                <div>
+                    <label className="adm-label" htmlFor="sort">Sıralama</label>
+                    <select id="sort" name="sort" defaultValue={params.sort ?? ''} className="adm-select">
+                        <option value="">saytdakı sıra</option>
+                        <option value="title">başlığa görə</option>
+                        <option value="updated">son dəyişilən</option>
+                    </select>
+                </div>
+
+                <div className="flex items-end gap-3">
+                    <label className="flex items-center gap-2 pb-2 text-sm">
+                        <input type="checkbox" name="missingAz" value="1"
+                               defaultChecked={params.missingAz === '1'} />
+                        AZ-ı yoxdur
+                    </label>
+                </div>
+
+                <div className="flex items-end gap-3 md:col-span-4">
+                    <button type="submit" className="adm-btn">Süz</button>
+                    {filtered && (
+                        <Link href="/admin/items" className="text-sm text-text-secondary hover:text-text-primary">
+                            təmizlə
+                        </Link>
+                    )}
+                </div>
+            </form>
 
             <table className="adm-table">
                 <thead>
@@ -81,7 +167,7 @@ export default async function ItemsPage({
                     </tr>
                 </thead>
                 <tbody>
-                    {items.map((item) => (
+                    {items.rows.map((item) => (
                         <tr key={item.id}>
                             <td>
                                 <Link href={`/admin/items/${item.id}`} className="font-medium hover:text-accent">
@@ -127,9 +213,24 @@ export default async function ItemsPage({
                 </tbody>
             </table>
 
-            {items.length === 0 && (
+            {items.rows.length === 0 && (
                 <p className="text-sm text-text-secondary">Uyğun element tapılmadı.</p>
             )}
+
+            {/* `deleted` linklərə KÖÇÜRÜLMÜR: o, birdəfəlik bildirişdir,
+                səhifə dəyişəndə "silindi" mesajı yenidən çıxmamalıdır. */}
+            <Pagination
+                basePath="/admin/items"
+                params={{
+                    q: params.q, type: params.type, subtype: params.subtype,
+                    state: params.state, tag: params.tag,
+                    missingAz: params.missingAz, sort: params.sort,
+                }}
+                page={items.page}
+                pages={items.pages}
+                total={items.total}
+                label="element"
+            />
         </div>
     );
 }

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
 import DeleteButton from '@/components/admin/DeleteButton';
-import { listUiTranslations } from '@/lib/admin-data';
+import Pagination from '@/components/admin/Pagination';
+import { countMissingAzKeys, listUiTranslations, readPage } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 
 import { deleteUiTranslationAction, saveUiTranslationAction } from './actions';
@@ -9,29 +10,35 @@ import { deleteUiTranslationAction, saveUiTranslationAction } from './actions';
 export default async function TranslationsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ missing?: string; q?: string; error?: string }>;
+    searchParams: Promise<{ missing?: string; q?: string; page?: string; error?: string }>;
 }) {
     await requireSession();
 
     const params = await searchParams;
-    const all = await listUiTranslations();
+    const page = readPage(params.page);
 
-    const filter = params.q?.trim().toLowerCase() ?? '';
-    const rows = all.filter((r) => {
-        if (params.missing === '1' && r.az) return false;
-        if (filter && !r.key.toLowerCase().includes(filter)) return false;
-        return true;
-    });
+    // Say AYRICA sorğudur və süzgəcdən asılı deyil: başlıqdakı "neçə açarın AZ
+    // qarşılığı yoxdur" rəqəmi süzgəc açıq olanda da ÜMUMİ mənzərəni
+    // göstərməlidir, yoxsa süzgəci açan kimi rəqəm özü-özünə "düzəlmiş" kimi
+    // görünərdi.
+    const [keyPage, missingCount] = await Promise.all([
+        listUiTranslations({ q: params.q, missing: params.missing, page }),
+        countMissingAzKeys(),
+    ]);
+    const rows = keyPage.rows;
 
-    const missingCount = all.filter((r) => !r.az).length;
-    const back = '/admin/translations' + (params.missing === '1' ? '?missing=1' : '');
+    const backQuery = new URLSearchParams();
+    if (params.missing) backQuery.set('missing', params.missing);
+    if (params.q) backQuery.set('q', params.q);
+    if (page > 1) backQuery.set('page', String(page));
+    const back = '/admin/translations' + (backQuery.toString() ? `?${backQuery}` : '');
 
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h1 className="text-xl">İnterfeys mətnləri</h1>
                 <span className="text-sm text-text-secondary">
-                    {all.length} açar · {missingCount} açarın AZ qarşılığı yoxdur
+                    {missingCount} açarın AZ qarşılığı yoxdur
                 </span>
             </div>
 
@@ -51,7 +58,7 @@ export default async function TranslationsPage({
 
             <form className="flex flex-wrap items-end gap-3">
                 <div>
-                    <label className="adm-label" htmlFor="q">Açar</label>
+                    <label className="adm-label" htmlFor="q">Açar və ya mətn</label>
                     <input id="q" name="q" defaultValue={params.q ?? ''} className="adm-input w-64" />
                 </div>
                 <label className="flex items-center gap-2 pb-2 text-sm">
@@ -114,6 +121,15 @@ export default async function TranslationsPage({
             </table>
 
             {rows.length === 0 && <p className="text-sm text-text-secondary">Uyğun açar yoxdur.</p>}
+
+            <Pagination
+                basePath="/admin/translations"
+                params={{ q: params.q, missing: params.missing }}
+                page={keyPage.page}
+                pages={keyPage.pages}
+                total={keyPage.total}
+                label="açar"
+            />
 
             <form action={saveUiTranslationAction} className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
                 <span className="text-xs text-text-secondary">Yeni açar:</span>

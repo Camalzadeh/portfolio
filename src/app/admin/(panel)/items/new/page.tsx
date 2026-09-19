@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import ItemForm from '@/components/admin/ItemForm';
-import { listCategories, listTags } from '@/lib/admin-data';
+import { listAllTags, listCategories } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 
 import { saveItemAction } from '../actions';
@@ -13,7 +13,7 @@ import { saveItemAction } from '../actions';
 export default async function NewItemPage() {
     await requireSession();
 
-    const [tags, categories] = await Promise.all([listTags(), listCategories()]);
+    const [tags, categories] = await Promise.all([listAllTags(), listCategories()]);
 
     return (
         <div className="space-y-5">
