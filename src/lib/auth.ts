@@ -86,23 +86,46 @@ export async function hashPassword(password: string): Promise<string> {
         SCRYPT.N,
         SCRYPT.r,
         SCRYPT.p,
-        salt.toString('base64'),
-        hash.toString('base64'),
-    ].join('$');
+        salt.toString('base64url'),
+        hash.toString('base64url'),
+    ].join('.');
 }
 
+/**
+ * Parolu saxlanmış hash ilə tutuşdurur.
+ *
+ * İKİ FORMAT QƏBUL EDİLİR və bunun ölçülmüş səbəbi var:
+ *
+ *   scrypt.N.r.p.<salt-base64url>.<hash-base64url>   ← indiki
+ *   scrypt$N$r$p$<salt-base64>$<hash-base64>         ← köhnə
+ *
+ * Köhnə format `$` ilə ayrılırdı və `docker compose` `env_file`-dakı `$`
+ * işarəsini DƏYİŞƏN KİMİ oxuyur. Hostda ölçüldü: fayldakı
+ *   ADMIN_PASSWORD_HASH=scrypt$16384$8$1$AJe5h5ycbJjJ…$MwFJgrE42pY…
+ * konteynerə
+ *   scrypt$16384$8$1+3IBW64mgQ==/v/IVcfuOiMxVmbWguZAIcD8A=
+ * kimi çatırdı — yəni parol HEÇ VAXT tutmazdı və səbəb "yanlış parol"
+ * mesajının arxasında gizlənərdi.
+ *
+ * Nöqtəli format bu sinfi tamamilə bağlayır: `base64url` nə `+`, nə `/`,
+ * nə `=` istehsal edir, `.` isə heç bir mühit sintaksisində xüsusi deyil.
+ * Köhnə format oxunmağa davam edir ki, əl ilə saxlanmış bir hash sahibi
+ * paneldən kənarda qoymasın.
+ */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-    const parts = stored.split('$');
+    const dotted = stored.includes('.');
+    const parts = stored.split(dotted ? '.' : '$');
     if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
 
-    const [, n, r, p, saltB64, hashB64] = parts;
+    const [, n, r, p, saltEnc, hashEnc] = parts;
     const params = { N: Number(n), r: Number(r), p: Number(p) };
     if (!Number.isFinite(params.N) || !Number.isFinite(params.r) || !Number.isFinite(params.p)) {
         return false;
     }
 
-    const expected = Buffer.from(hashB64, 'base64');
-    const actual = await scrypt(password, Buffer.from(saltB64, 'base64'), expected.length, params);
+    const encoding = dotted ? 'base64url' : 'base64';
+    const expected = Buffer.from(hashEnc, encoding);
+    const actual = await scrypt(password, Buffer.from(saltEnc, encoding), expected.length, params);
 
     // `timingSafeEqual` uzunluqlar fərqli olanda ATIR, bərabər olmadığını
     // qaytarmır — ona görə əvvəlcə uzunluq yoxlanılır.

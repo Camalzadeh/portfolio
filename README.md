@@ -105,7 +105,7 @@ behind a GIN index.
 | Variable | What it is |
 |---|---|
 | `ADMIN_USERNAME` | the one account |
-| `ADMIN_PASSWORD_HASH` | `scrypt$N$r$p$salt$hash` — produced by `npm run admin:hash` |
+| `ADMIN_PASSWORD_HASH` | `scrypt.N.r.p.salt.hash` — produced by `npm run admin:hash` |
 | `SESSION_SECRET` | signs the session cookie; at least 32 characters |
 | `MEDIA_DIR` | where uploads are written |
 
@@ -114,7 +114,13 @@ docker compose run --rm tools npm run admin:hash    # prompts, prints the hash
 ```
 
 The password is hashed with scrypt from `node:crypto`; the session is an HMAC-signed cookie
-that carries its own expiry. No auth library is pulled in for one account. Changing
+that carries its own expiry.
+
+**The hash is dot-separated, not `$`-separated, and that is not cosmetic.** Docker Compose
+interpolates `$` inside `env_file` values, so a `$`-separated hash arrives at the container
+with half of it replaced by empty strings — measured on the host. The failure shows up as
+"wrong password" with nothing in the logs. `base64url` avoids `+`, `/` and `=` for the same
+family of reasons. No auth library is pulled in for one account. Changing
 `SESSION_SECRET` invalidates every session, which is the only way to revoke one.
 
 **The session check is repeated in every page and every action, on purpose.** A check in the

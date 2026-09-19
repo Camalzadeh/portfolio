@@ -90,8 +90,13 @@ services:
       # buradadır — yəni bu dəyərlər sirr deyil və heç bir yerdə təkrar
       # olunmur. Produksiya dəyərləri hostda, /srv/secrets/ altında yaranır
       # və bu repoya heç vaxt düşmür.
+      #
+      # Hash NÖQTƏ ilə ayrılır (`scrypt.N.r.p.duz.hash`), `$` ilə yox.
+      # Səbəb ölçülüb: compose `env_file`-dakı `$` işarəsini DƏYİŞƏN kimi
+      # oxuyur və hash-in yarısını boş sətirlə əvəz edir — hostda dəqiq bu
+      # baş verdi, nəticə isə "parol yanlışdır" mesajı olardı.
       ADMIN_USERNAME: admin
-      ADMIN_PASSWORD_HASH: "scrypt$$16384$$8$$1$$3Fsy5oZu6wuAzUtq9FY6/g==$$0oLsTU8f1S2GvqstzTf8KOvLqtMO/L8+AIpBq1YF2gE="
+      ADMIN_PASSWORD_HASH: scrypt.16384.8.1.h1Mc_tuzt8VUKKQkqeswJg.8kLOMrCAXfEUkgoSBp1f7LAYfMTSrd3uCuUBsZlrOxc
       SESSION_SECRET: yerli-inkisaf-ucun-imza-aciari-32-simvoldan-uzun
 
       MEDIA_DIR: /app/data/media

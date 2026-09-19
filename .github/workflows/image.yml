@@ -227,7 +227,7 @@ jobs:
             -e DB_NAME=portfolio_smoke -e DB_USER=portfolio_smoke \
             -e DB_PASSWORD=portfolio_smoke \
             -e ADMIN_USERNAME=ciadmin \
-            -e 'ADMIN_PASSWORD_HASH=scrypt$16384$8$1$3Fsy5oZu6wuAzUtq9FY6/g==$0oLsTU8f1S2GvqstzTf8KOvLqtMO/L8+AIpBq1YF2gE=' \
+            -e ADMIN_PASSWORD_HASH=scrypt.16384.8.1.h1Mc_tuzt8VUKKQkqeswJg.8kLOMrCAXfEUkgoSBp1f7LAYfMTSrd3uCuUBsZlrOxc \
             -e SESSION_SECRET=ci-ucun-imza-aciari-otuz-iki-simvoldan-uzundur \
             -e MEDIA_DIR=/app/data/media \
             ${{ steps.img.outputs.name }}:ci

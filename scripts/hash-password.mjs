@@ -8,7 +8,12 @@
 //
 //   echo -n 'parol' | docker compose run --rm -T tools node scripts/hash-password.mjs
 //
-// ⚠️ Format `src/lib/auth.ts`-dəki ilə EYNİ olmalıdır (`scrypt$N$r$p$duz$hash`).
+// ⚠️ Format `src/lib/auth.ts`-dəki ilə EYNİ olmalıdır:
+//     scrypt.N.r.p.<duz-base64url>.<hash-base64url>
+//
+// NÖQTƏ ilə ayrılır və `base64url` işlənir, çünki `$` `docker compose`-un
+// `env_file`-ında DƏYİŞƏN kimi oxunur və hash səssizcə korlanır (hostda
+// ölçüldü). `base64url` nə `+`, nə `/`, nə `=` verir.
 // Təkrarlanır, çünki bu skript TypeScript qatını import etmir — `npm run`
 // mühitində Next-in modul həlli yoxdur və bu on sətir üçün onu qurmaq
 // artıqdır. Formatı dəyişsən, İKİ yerdə dəyişməlisən.
@@ -57,9 +62,9 @@ const encoded = [
     SCRYPT.N,
     SCRYPT.r,
     SCRYPT.p,
-    salt.toString('base64'),
-    hash.toString('base64'),
-].join('$');
+    salt.toString('base64url'),
+    hash.toString('base64url'),
+].join('.');
 
 // İzah STDERR-ə, dəyər STDOUT-a gedir ki, çıxış birbaşa fayla yönləndirilə bilsin.
 console.error('\nBunu mühit faylına yaz (dırnaqsız):\n');
