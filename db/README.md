@@ -55,6 +55,22 @@ Rules the runner enforces:
 
 So: to change the schema, add a new numbered file. Never edit one that has shipped.
 
+The checksum is taken over text with line endings normalised, and `.gitattributes` pins
+`*.sql` to LF. Both are needed: the same commit checks out with CRLF on Windows and LF on
+Linux, so an un-normalised checksum makes the runner reject a file nobody touched. That is
+not hypothetical — it stopped `0002` from applying until it was fixed.
+
+### 0002_admin.sql
+
+It adds no tables. The admin panel keeps its one user in environment variables and its
+session in a signed cookie, so there is nothing to store. What it does add is `ON UPDATE
+CASCADE` on the four foreign keys pointing at `items(id)` and `tags(id)`.
+
+The reason is that **an id is also a URL** (`/projects/guardian-x`), and fixing a mistyped
+slug in the panel is a real need. Without it the rename fails on the foreign key, and
+deleting the row to recreate it under a new id would take the item's tags, media and
+translations with it.
+
 ## Importing content
 
 ```bash
