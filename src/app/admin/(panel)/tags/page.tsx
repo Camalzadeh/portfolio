@@ -46,20 +46,20 @@ export default async function TagsPage({
 
     return (
         <div className="space-y-8">
-            <h1 className="text-xl">Teqlər</h1>
+            <h1 className="adm-h1">Teqlər</h1>
 
             {params.error && (
-                <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                <p className="adm-error">
                     {params.error}
                 </p>
             )}
 
             <section className="space-y-3">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">
                     Kateqoriyalar
                 </h2>
 
-                <table className="adm-table">
+                <div className="adm-table-wrap"><table className="adm-table">
                     <thead>
                         <tr>
                             <th className="w-40">id</th>
@@ -88,7 +88,7 @@ export default async function TagsPage({
                                                className="adm-input h-8 w-28 py-1 text-xs" />
                                         <input name="sort_index" defaultValue={c.sort_index}
                                                className="adm-input h-8 w-16 py-1 text-xs" />
-                                        <span className="text-xs text-text-secondary">{c.tag_count} teq</span>
+                                        <span className="text-xs text-ink-muted">{c.tag_count} teq</span>
                                         <button type="submit" className="adm-btn px-2 py-1 text-xs">yaz</button>
                                     </form>
                                 </td>
@@ -104,10 +104,10 @@ export default async function TagsPage({
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </table></div>
 
-                <form action={saveCategoryAction} className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
-                    <span className="text-xs text-text-secondary">Yeni:</span>
+                <form action={saveCategoryAction} className="flex flex-wrap items-end gap-2 rounded border border-rule p-3">
+                    <span className="text-xs text-ink-muted">Yeni:</span>
                     <input name="id" placeholder="id" required className="adm-input h-8 w-36 py-1 text-xs" />
                     <input name="name" placeholder="ad" required className="adm-input h-8 w-48 py-1 text-xs" />
                     <input name="icon" placeholder="lucide ikon" className="adm-input h-8 w-32 py-1 text-xs" />
@@ -119,7 +119,7 @@ export default async function TagsPage({
 
             <section className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">
                         Teqlər
                     </h2>
                 </div>
@@ -146,7 +146,7 @@ export default async function TagsPage({
                     </label>
                     <button type="submit" className="adm-btn">Süz</button>
                     {(params.category || params.q || params.unused) && (
-                        <Link href="/admin/tags" className="text-sm text-text-secondary hover:text-text-primary">
+                        <Link href="/admin/tags" className="text-sm text-ink-muted hover:text-ink">
                             təmizlə
                         </Link>
                     )}
@@ -159,10 +159,10 @@ export default async function TagsPage({
                 <form
                     id="bulk"
                     action={moveTagsAction}
-                    className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-3"
+                    className="flex flex-wrap items-center gap-2 rounded border border-rule bg-paper-raised p-3"
                 >
                     <input type="hidden" name="back" value={back} />
-                    <span className="text-sm text-text-secondary">Seçilmişləri köçür:</span>
+                    <span className="text-sm text-ink-muted">Seçilmişləri köçür:</span>
                     <select name="category_id" className="adm-select w-52" required>
                         {categories.map((c) => (
                             <option key={c.id} value={c.id}>{c.name}</option>
@@ -171,7 +171,7 @@ export default async function TagsPage({
                     <button type="submit" className="adm-btn adm-btn-primary">köçür</button>
                 </form>
 
-                <table className="adm-table">
+                <div className="adm-table-wrap"><table className="adm-table">
                     <thead>
                         <tr>
                             <th className="w-8"></th>
@@ -205,7 +205,7 @@ export default async function TagsPage({
                                         <button type="submit" className="adm-btn px-2 py-1 text-xs">yaz</button>
                                     </form>
                                 </td>
-                                <td className={tag.usage === 0 ? 'text-amber-400' : 'text-text-secondary'}>
+                                <td className={tag.usage === 0 ? 'text-warn' : 'text-ink-muted'}>
                                     {tag.usage}
                                 </td>
                                 <td>
@@ -223,7 +223,7 @@ export default async function TagsPage({
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </table></div>
 
                 <Pagination
                     basePath="/admin/tags"
@@ -234,8 +234,8 @@ export default async function TagsPage({
                     label="teq"
                 />
 
-                <form action={saveTagAction} className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
-                    <span className="text-xs text-text-secondary">Yeni teq:</span>
+                <form action={saveTagAction} className="flex flex-wrap items-end gap-2 rounded border border-rule p-3">
+                    <span className="text-xs text-ink-muted">Yeni teq:</span>
                     <input name="id" placeholder="id" required className="adm-input h-8 w-44 py-1 text-xs" />
                     <input name="name" placeholder="ad" required className="adm-input h-8 w-48 py-1 text-xs" />
                     <select name="category_id" className="adm-select h-8 w-44 py-1 text-xs">

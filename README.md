@@ -213,9 +213,33 @@ layout does not protect Server Actions — an action arrives as its own POST and
 never runs for it. Middleware is not used as the boundary either; it has been bypassed with a
 header trick before (CVE-2025-29927). The check belongs next to the data.
 
-Five sections: overview, items, tags, translations, settings. Items carry their tags, media,
-dates, `details` JSON and per-language title and description. Tags can be recategorised in
-bulk, which is what the 45 tags sitting in `uncategorized` after the import need.
+Six sections: overview, items, tags, translations, settings, and a search across all of them.
+Items carry their tags, media, dates, `details` JSON and per-language title and description.
+Tags can be recategorised in bulk, which is what the 45 tags sitting in `uncategorized` after
+the import need.
+
+**Navigation carries pending-work counts** — drafts, uncategorised tags, keys with no Azerbaijani
+value. They come from one query in the layout, and a count of zero renders nothing: a badge that
+is always there stops being read.
+
+**`/admin/search` searches items, tags, UI strings and settings at once.** Each section already
+had its own filter, but "where did I write that word?" had no answer — a tag name, an interface
+string and an item title were three separate screens. Unlike the site's search this one shows
+drafts, because the panel exists to manage unpublished content. It is a plain GET form, so the
+result lives in the URL and no JavaScript is involved.
+
+**Settings no longer ask for JSON.** `socials` and `cv` have ordinary fields and the server
+builds the object; an empty field is *omitted*, which is how a link is removed. Every other key
+keeps the raw `jsonb` editor, because that is the only way to reach a key the form does not know
+about.
+
+**The translations page lists the defaults that live in `lib/site-copy.ts` and have no database
+row.** The site renders those correctly already — the fallback layer sees to that — but without
+the list they would be text you can change and cannot find.
+
+⚠️ **The item form does not work without JavaScript.** It uses `useActionState` so that a
+validation error does not wipe twenty filled fields, and that means it posts through the client
+runtime rather than as a native form. Every other form in the panel is native.
 
 ### Media
 
@@ -233,6 +257,38 @@ video belongs in an external link, not in the volume.
 A GitHub `blob/` URL entered as an external link is rewritten to `raw.githubusercontent.com`,
 the same fix the importer makes: `blob/` returns an HTML page, not an image, and four images
 in the source data had never rendered because of it.
+
+## CV
+
+`/admin/cv` builds a CV from the database, keeps every build as a **version**, and puts one
+version per language on the site at `/cv/en` and `/cv/az`.
+
+**A version stores the content, not a reference to it.** A CV is a document you send. The one
+you sent in March must not change silently in April because a project description was edited —
+otherwise "the CV I sent you" and "the CV at that link" stop being the same document and nobody
+notices. The price is that a version goes stale; making a fresh one is a button, and the old one
+stays.
+
+**The server does not produce the PDF.** The CV page is HTML and the browser's print dialog
+writes the PDF. `@react-pdf/renderer` would have worked (~20 MB) but would be a second runtime
+dependency after `pg`; Puppeteer adds 300 MB to the image and ~200 MB at render time against a
+192 MB ceiling. So the owner prints, then uploads the file back to the version — the site links
+it directly, and Caddy serves it from the media volume. With no file attached the site offers
+the print page instead.
+
+**One active version per language is a database rule**, a partial unique index on
+`(lang) WHERE is_active`, not application code. Activating is two updates — turn the old one
+off, turn the new one on — and a failure between them would otherwise leave two active versions
+or none, while the site expects exactly one row.
+
+**Skills are counted from the selected items, not globally.** Counting globally put
+`Algorithms · Data Structures · Olympiad · UFAZ · Math` at the top with Flutter sixteenth,
+because 27 of the 37 items are academic. A CV for a backend role should not open with
+"Olympiad".
+
+⚠️ `public/cv/` and the `/cv/[lang]` route share an address space. Next serves the static file
+first, so `/cv/Humbat Jamalov.pdf` is a file and `/cv/en` is a page. Dropping a file named
+`en.pdf` in there would hide the page.
 
 ## Content
 

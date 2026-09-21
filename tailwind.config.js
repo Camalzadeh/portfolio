@@ -34,26 +34,6 @@ module.exports = {
                 },
                 ok: 'var(--ok)',
                 warn: 'var(--warn)',
-
-                // --- MÜVƏQQƏTİ: köhnə token adları ---------------------------
-                //
-                // Admin paneli hələ bu adları işlədir (127 yerdə: `bg-surface`,
-                // `text-text-primary`, `border-border`, …). Onlar yeni CSS
-                // dəyişənlərinə bağlanır ki, panel saytın redizaynı ilə eyni
-                // anda sınmasın — iki işi eyni commit-də etmək, nəyin
-                // sındığını ayırd etməyi qeyri-mümkün edir.
-                //
-                // ⛔ YENİ KODDA İŞLƏNMİR. Panel yenidən yazılanda bu blok
-                // silinir; `grep -r "text-text-\|bg-surface\|border-border"`
-                // sıfır qaytarmalıdır.
-                background: 'var(--paper)',
-                surface: 'var(--paper-raised)',
-                border: 'var(--rule)',
-                'text-primary': 'var(--ink)',
-                'text-secondary': 'var(--ink-muted)',
-            },
-            backgroundColor: {
-                'surface-hover': 'var(--paper-sunken)',
             },
             fontFamily: {
                 sans: ['var(--font-sans)'],

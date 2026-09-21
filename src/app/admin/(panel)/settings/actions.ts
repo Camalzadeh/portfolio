@@ -45,3 +45,53 @@ export async function deleteSettingAction(formData: FormData): Promise<void> {
     await deleteSetting(key);
     redirect('/admin/settings');
 }
+
+// --- tanınan açarlar üçün struktur formalar -----------------------------------
+//
+// NİYƏ AYRICA ACTION
+//
+// `saveSettingAction` xam JSON qəbul edir və bu, HƏR açar üçün yeganə yol idi.
+// Nəticədə sosial linki dəyişmək üçün paneldə belə bir mətn yazmaq lazım
+// gəlirdi:
+//
+//     {"github": "https://github.com/…", "email": "…"}
+//
+// Bir dırnaq unutmaq "Dəyər düzgün JSON deyil" xətası verir, və bu, saytda ən
+// tez-tez dəyişdirilən iki parametrdir. Formanın özü JSON-u qurursa, səhv
+// etmək mümkün deyil.
+//
+// Xam JSON redaktoru SİLİNMİR — naməlum açarlar üçün o hələ də lazımdır.
+
+/** Boş sahələr obyektə DÜŞMÜR — silinmiş link saytda düymə göstərməməlidir. */
+function collect(formData: FormData, names: string[]): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const name of names) {
+        const value = String(formData.get(name) ?? '').trim();
+        if (value !== '') out[name] = value;
+    }
+    return out;
+}
+
+export async function saveSocialsAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    try {
+        await setSetting('socials', collect(formData, ['github', 'linkedin', 'email']));
+    } catch (err) {
+        redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect('/admin/settings?saved=1');
+}
+
+export async function saveCvAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    try {
+        await setSetting('cv', collect(formData, ['en', 'az']));
+    } catch (err) {
+        redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect('/admin/settings?saved=1');
+}

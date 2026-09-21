@@ -43,12 +43,12 @@ export default async function EditItemPage({
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <Link href="/admin/items" className="text-sm text-text-secondary hover:text-text-primary">
+                    <Link href="/admin/items" className="text-sm text-ink-muted hover:text-ink">
                         ← Elementlər
                     </Link>
-                    <h1 className="text-xl">{item.title}</h1>
+                    <h1 className="adm-h1">{item.title}</h1>
                     {!item.published && (
-                        <span className="adm-badge border-amber-500/40 text-amber-400">qaralama</span>
+                        <span className="adm-badge border-warn text-warn">qaralama</span>
                     )}
                 </div>
 
@@ -56,7 +56,7 @@ export default async function EditItemPage({
                     <Link
                         href={publicPath(item.type, item.subtype, item.id)}
                         target="_blank"
-                        className="text-sm text-text-secondary hover:text-text-primary"
+                        className="text-sm text-ink-muted hover:text-ink"
                     >
                         Saytda aç ↗
                     </Link>
@@ -74,7 +74,7 @@ export default async function EditItemPage({
             </div>
 
             {saved && (
-                <p className="rounded-md border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-accent">
+                <p className="adm-ok">
                     Yadda saxlanıldı. Saytın keşi təzələndi.
                 </p>
             )}

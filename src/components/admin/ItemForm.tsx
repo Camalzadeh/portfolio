@@ -58,7 +58,7 @@ export default function ItemForm({
             {item && <input type="hidden" name="current_id" value={item.id} />}
 
             {state.error && (
-                <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                <p className="adm-error">
                     {state.error}
                 </p>
             )}
@@ -194,7 +194,7 @@ export default function ItemForm({
 
                 {/* Tarix üç ayrı sütundur, `date` deyil: mənbə datasında gün,
                     bəzən də ay yoxdur. Boş buraxmaq "bilinmir" deməkdir. */}
-                <p className="text-xs text-text-secondary">
+                <p className="text-xs text-ink-muted">
                     Bilinməyən hissəni boş burax — ayın birini uydurma.
                 </p>
             </div>
@@ -202,7 +202,7 @@ export default function ItemForm({
             <div className="adm-card space-y-3">
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-semibold">Teqlər</h2>
-                    <span className="text-xs text-text-secondary">{selectedTags.length} seçilib</span>
+                    <span className="text-xs text-ink-muted">{selectedTags.length} seçilib</span>
                 </div>
 
                 <input
@@ -219,7 +219,7 @@ export default function ItemForm({
                 <div className="max-h-80 space-y-4 overflow-y-auto pr-2">
                     {byCategory.map(({ category, tags: groupTags }) => (
                         <div key={category.id}>
-                            <div className="mb-1.5 text-xs uppercase tracking-wide text-text-secondary">
+                            <div className="mb-1.5 text-xs uppercase tracking-wide text-ink-muted">
                                 {category.name}
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -231,8 +231,8 @@ export default function ItemForm({
                                             className={
                                                 'cursor-pointer select-none rounded border px-2 py-1 text-xs transition-colors ' +
                                                 (checked
-                                                    ? 'border-accent bg-accent/15 text-text-primary'
-                                                    : 'border-border text-text-secondary hover:text-text-primary')
+                                                    ? 'border-accent bg-accent/15 text-ink'
+                                                    : 'border-rule text-ink-muted hover:text-ink')
                                             }
                                         >
                                             <input
@@ -248,7 +248,7 @@ export default function ItemForm({
                         </div>
                     ))}
                     {byCategory.length === 0 && (
-                        <p className="text-sm text-text-secondary">Uyğun teq yoxdur.</p>
+                        <p className="text-sm text-ink-muted">Uyğun teq yoxdur.</p>
                     )}
                 </div>
             </div>
@@ -278,7 +278,7 @@ export default function ItemForm({
                         </div>
                     </div>
                 ))}
-                <p className="text-xs text-text-secondary">
+                <p className="text-xs text-ink-muted">
                     Hər ikisi boşdursa sətir saxlanılmır — boş tərcümə &quot;tərcümə var&quot;
                     kimi sayılmamalıdır.
                 </p>
@@ -286,7 +286,7 @@ export default function ItemForm({
 
             <div className="adm-card space-y-3">
                 <h2 className="text-sm font-semibold">details (JSON)</h2>
-                <p className="text-xs leading-relaxed text-text-secondary">
+                <p className="text-xs leading-relaxed text-ink-muted">
                     Elementin sabit olmayan sahələri: oyunda <code>gameplay_features</code>,
                     kriptoqrafiyada <code>cryptographic_blueprint</code>. Açarlar səhifədə
                     olduğu kimi göstərilir, ona görə ad seçimi məzmunun bir hissəsidir.

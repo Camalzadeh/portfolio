@@ -31,10 +31,10 @@ export default async function LoginPage({
         <div className="flex min-h-screen items-center justify-center px-6">
             <div className="w-full max-w-sm">
                 <h1 className="mb-1 text-2xl">Admin</h1>
-                <p className="mb-6 text-sm text-text-secondary">portfolio məzmun paneli</p>
+                <p className="mb-6 text-sm text-ink-muted">portfolio məzmun paneli</p>
 
                 {message && (
-                    <p className="mb-4 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                    <p className="mb-4 adm-error">
                         {message}
                     </p>
                 )}

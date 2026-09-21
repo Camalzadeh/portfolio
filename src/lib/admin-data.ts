@@ -140,6 +140,10 @@ export function parseDetails(value: FormDataEntryValue | null): Record<string, u
 
 export interface Stats {
     items: { type: string; published: number; draft: number }[];
+    /** Ana səhifədəki "Seçilmiş işlər" bölməsində görünən element sayı. */
+    featured: number;
+    /** Kart mətni (`summary`) yazılmamış, dərc olunmuş elementlər. */
+    missingSummary: number;
     tags: number;
     uncategorizedTags: number;
     orphanTags: number;
@@ -150,7 +154,7 @@ export interface Stats {
 }
 
 export async function getStats(): Promise<Stats> {
-    const [byType, tagCounts, media, ui, missingAz, recent] = await Promise.all([
+    const [byType, tagCounts, media, extra, ui, missingAz, recent] = await Promise.all([
         query<{ type: string; published: string; draft: string }>(`
             SELECT type,
                    count(*) FILTER (WHERE published)::text     AS published,
@@ -166,6 +170,15 @@ export async function getStats(): Promise<Stats> {
             FROM tags t
         `),
         query<{ count: string }>('SELECT count(*)::text FROM media'),
+        // İki yeni sayğac bir sorğuda: ana səhifədə neçə iş görünür, və
+        // neçə dərc olunmuş elementin kart mətni yoxdur. İkincisi görünən
+        // qüsurdur — kartda təsvirin kəsilmiş ilk cümləsi çıxır.
+        query<{ featured: string; missing_summary: string }>(`
+            SELECT count(*) FILTER (WHERE featured AND published)::text AS featured,
+                   count(*) FILTER (WHERE published AND coalesce(summary, '') = '')::text
+                       AS missing_summary
+            FROM items
+        `),
         query<{ count: string }>("SELECT count(DISTINCT key)::text FROM ui_translations"),
         // Azərbaycanca başlığı olmayan elementlər. i18n boşluğu budur: menyu
         // tərcümə olunur, məzmun ingiliscə qalır.
@@ -188,6 +201,8 @@ export async function getStats(): Promise<Stats> {
             published: Number(r.published),
             draft: Number(r.draft),
         })),
+        featured: Number(extra[0]?.featured ?? 0),
+        missingSummary: Number(extra[0]?.missing_summary ?? 0),
         tags: Number(tagCounts[0]?.total ?? 0),
         uncategorizedTags: Number(tagCounts[0]?.uncategorized ?? 0),
         orphanTags: Number(tagCounts[0]?.orphan ?? 0),
@@ -196,6 +211,166 @@ export async function getStats(): Promise<Stats> {
         missingAz: Number(missingAz[0]?.count ?? 0),
         recent,
     };
+}
+
+// --- naviqasiya sayğacları ---------------------------------------------------
+
+export interface NavCounts {
+    drafts: number;
+    uncategorizedTags: number;
+    itemsMissingAz: number;
+    keysMissingAz: number;
+}
+
+/**
+ * Yan menyudakı nişanlar üçün dörd rəqəm — BİR sorğuda.
+ *
+ * `getStats()` işlədilmir, çünki o, altı sorğu atır və `recent` siyahısını da
+ * gətirir. Bu funksiya HƏR admin səhifəsində çağırılır (layout-dadır), yəni
+ * qiyməti mümkün qədər kiçik olmalıdır. Dörd skalyar alt-sorğu bir gedişdədir.
+ *
+ * Nişanların mənası: "burada gözləyən iş var". Sıfırdırsa nişan GÖSTƏRİLMİR —
+ * həmişə görünən boş sayğac oxunmamağa öyrədir.
+ */
+export async function getNavCounts(): Promise<NavCounts> {
+    const rows = await query<{
+        drafts: string; uncategorized: string; items_missing_az: string; keys_missing_az: string;
+    }>(`
+        SELECT
+            (SELECT count(*) FROM items WHERE NOT published)::text AS drafts,
+            (SELECT count(*) FROM tags WHERE category_id = 'uncategorized')::text AS uncategorized,
+            (SELECT count(*) FROM items i WHERE NOT EXISTS (
+                SELECT 1 FROM item_translations t
+                WHERE t.item_id = i.id AND t.lang = 'az' AND coalesce(t.title, '') <> ''
+            ))::text AS items_missing_az,
+            (SELECT count(*) FROM (
+                SELECT key FROM ui_translations GROUP BY key
+                HAVING count(*) FILTER (WHERE lang = 'az' AND coalesce(value, '') <> '') = 0
+            ) x)::text AS keys_missing_az
+    `);
+
+    const r = rows[0];
+    return {
+        drafts: Number(r?.drafts ?? 0),
+        uncategorizedTags: Number(r?.uncategorized ?? 0),
+        itemsMissingAz: Number(r?.items_missing_az ?? 0),
+        keysMissingAz: Number(r?.keys_missing_az ?? 0),
+    };
+}
+
+// --- kodda olan, bazada olmayan interfeys açarları ----------------------------
+
+/**
+ * `site-copy.ts`-dəki hansı açarların BAZADA sətri yoxdur.
+ *
+ * Bu, mərhələ 6-nın gətirdiyi qatın nəticəsidir: mətn əvvəlcə bazada axtarılır,
+ * tapılmasa koddakı defolt işlənir. Yəni sayt bu açarlar üçün onsuz da düzgün
+ * mətn göstərir — ekranda heç nə sınmır.
+ *
+ * Panelin onları GÖSTƏRMƏSİ isə vacibdir, çünki əks halda redaktə edilə bilən,
+ * amma mövcudluğu bilinməyən mətnlər olardı: "bu yazını haradan dəyişim?"
+ * sualının cavabı heç yerdə görünməzdi.
+ */
+export async function listUnoverriddenCopyKeys(
+    keys: string[],
+): Promise<string[]> {
+    if (keys.length === 0) return [];
+
+    const rows = await query<{ key: string }>(
+        'SELECT DISTINCT key FROM ui_translations WHERE key = ANY($1)',
+        [keys],
+    );
+    const inDb = new Set(rows.map((r) => r.key));
+    return keys.filter((k) => !inDb.has(k));
+}
+
+// --- panel üzrə ümumi axtarış ------------------------------------------------
+
+export interface AdminHit {
+    kind: 'item' | 'tag' | 'ui' | 'setting';
+    id: string;
+    label: string;
+    detail: string | null;
+    href: string;
+}
+
+/**
+ * Panelin bütün bölmələrində axtarır.
+ *
+ * NİYƏ LAZIM İDİ: hər bölmənin öz süzgəci vardı, amma "bu sözü harada
+ * yazmışam?" sualının cavabı yox idi — teq adı, interfeys mətni və element
+ * başlığı üç ayrı ekranda axtarılırdı. Redaktə edən adam çox vaxt tam olaraq
+ * bunu soruşur.
+ *
+ * Sayt axtarışından (`site-search.ts`) FƏRQLİ olaraq burada QARALAMALAR da
+ * görünür — panel dərc olunmamış məzmunu idarə etmək üçündür.
+ */
+export async function searchAdmin(rawQuery: string, perKind = 6): Promise<AdminHit[]> {
+    const term = rawQuery.trim();
+    if (term.length < 2) return [];
+    const like = `%${term.replace(/[%_\\]/g, (m) => '\\' + m)}%`;
+
+    const [items, tags, ui, settings] = await Promise.all([
+        query<{ id: string; title: string; type: string; published: boolean }>(`
+            SELECT id, title, type, published FROM items
+            WHERE id ILIKE $1 OR title ILIKE $1 OR coalesce(summary, '') ILIKE $1
+               OR coalesce(description, '') ILIKE $1
+            ORDER BY (title ILIKE $1) DESC, title
+            LIMIT $2
+        `, [like, perKind]),
+        query<{ id: string; name: string; category_id: string; usage: string }>(`
+            SELECT t.id, t.name, t.category_id,
+                   (SELECT count(*) FROM item_tags it WHERE it.tag_id = t.id)::text AS usage
+            FROM tags t
+            WHERE t.id ILIKE $1 OR t.name ILIKE $1
+            ORDER BY t.name
+            LIMIT $2
+        `, [like, perKind]),
+        query<{ key: string; value: string; lang: string }>(`
+            SELECT key, value, lang FROM ui_translations
+            WHERE key ILIKE $1 OR value ILIKE $1
+            ORDER BY key
+            LIMIT $2
+        `, [like, perKind]),
+        query<{ key: string }>(`
+            SELECT key FROM settings
+            WHERE key ILIKE $1 OR value::text ILIKE $1
+            ORDER BY key
+            LIMIT $2
+        `, [like, perKind]),
+    ]);
+
+    return [
+        ...items.map((r): AdminHit => ({
+            kind: 'item',
+            id: r.id,
+            label: r.title,
+            detail: r.published ? r.type : `${r.type} · qaralama`,
+            href: `/admin/items/${r.id}`,
+        })),
+        ...tags.map((r): AdminHit => ({
+            kind: 'tag',
+            id: r.id,
+            label: r.name,
+            detail: `${r.category_id} · ${r.usage} elementdə`,
+            // Teqin öz səhifəsi yoxdur; siyahı onun kateqoriyası ilə açılır.
+            href: `/admin/tags?q=${encodeURIComponent(r.id)}`,
+        })),
+        ...ui.map((r): AdminHit => ({
+            kind: 'ui',
+            id: `${r.key}:${r.lang}`,
+            label: r.key,
+            detail: `${r.lang.toUpperCase()} · ${r.value}`,
+            href: `/admin/translations?q=${encodeURIComponent(r.key)}`,
+        })),
+        ...settings.map((r): AdminHit => ({
+            kind: 'setting',
+            id: r.key,
+            label: r.key,
+            detail: null,
+            href: '/admin/settings',
+        })),
+    ];
 }
 
 // --- elementlər -------------------------------------------------------------
@@ -262,6 +437,10 @@ export interface ItemListRow {
     subtype: string | null;
     title: string;
     published: boolean;
+    /** Ana səhifədəki "Seçilmiş işlər" bölməsində görünürmü. */
+    featured: boolean;
+    /** Kart mətni yazılıbmı. Yoxdursa sayt təsvirin ilk cümləsini kəsir. */
+    has_summary: boolean;
     sort_index: number;
     date_year: number | null;
     date_month: number | null;
@@ -332,8 +511,9 @@ export async function listItems(filter: ItemFilter = {}): Promise<Page<ItemListR
     params.push(ITEMS_PER_PAGE, (page - 1) * ITEMS_PER_PAGE);
 
     const rows = await query<ItemListRow & { tag_count: string; media_count: string; total: string }>(`
-        SELECT i.id, i.type, i.subtype, i.title, i.published, i.sort_index,
+        SELECT i.id, i.type, i.subtype, i.title, i.published, i.featured, i.sort_index,
                i.date_year, i.date_month,
+               (coalesce(i.summary, '') <> '') AS has_summary,
                (SELECT count(*) FROM item_tags it WHERE it.item_id = i.id)::text AS tag_count,
                (SELECT count(*) FROM media m WHERE m.item_id = i.id)::text       AS media_count,
                EXISTS (

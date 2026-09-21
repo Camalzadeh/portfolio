@@ -39,8 +39,8 @@ export default function Pagination({
     // Tək səhifə qalanda naviqasiya göstərilmir, amma SAY göstərilir — "neçə
     // nəticə var" sualı süzgəcdən sonra həmişə soruşulur.
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm">
-            <span className="text-text-secondary">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule pt-3 text-sm">
+            <span className="text-ink-muted">
                 {total} {label}
                 {pages > 1 && <> · səhifə {page}/{pages}</>}
             </span>
@@ -60,8 +60,8 @@ export default function Pagination({
                             className={
                                 'rounded px-2.5 py-1 transition-colors ' +
                                 (n === page
-                                    ? 'bg-accent text-background'
-                                    : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary')
+                                    ? 'bg-accent text-paper'
+                                    : 'text-ink-muted hover:bg-paper-sunken hover:text-ink')
                             }
                         >
                             {n}
@@ -105,7 +105,7 @@ function PageLink({
         <Link
             href={href}
             title={title}
-            className="rounded px-2 py-1 text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary"
+            className="rounded px-2 py-1 text-ink-muted transition-colors hover:bg-paper-sunken hover:text-ink"
         >
             {label}
         </Link>

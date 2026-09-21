@@ -2,8 +2,14 @@ import Link from 'next/link';
 
 import DeleteButton from '@/components/admin/DeleteButton';
 import Pagination from '@/components/admin/Pagination';
-import { countMissingAzKeys, listUiTranslations, readPage } from '@/lib/admin-data';
+import {
+    countMissingAzKeys,
+    listUiTranslations,
+    listUnoverriddenCopyKeys,
+    readPage,
+} from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
+import { SITE_COPY, SITE_COPY_KEYS } from '@/lib/site-copy';
 
 import { deleteUiTranslationAction, saveUiTranslationAction } from './actions';
 
@@ -21,9 +27,10 @@ export default async function TranslationsPage({
     // qarşılığı yoxdur" rəqəmi süzgəc açıq olanda da ÜMUMİ mənzərəni
     // göstərməlidir, yoxsa süzgəci açan kimi rəqəm özü-özünə "düzəlmiş" kimi
     // görünərdi.
-    const [keyPage, missingCount] = await Promise.all([
+    const [keyPage, missingCount, unoverridden] = await Promise.all([
         listUiTranslations({ q: params.q, missing: params.missing, page }),
         countMissingAzKeys(),
+        listUnoverriddenCopyKeys(SITE_COPY_KEYS),
     ]);
     const rows = keyPage.rows;
 
@@ -36,19 +43,19 @@ export default async function TranslationsPage({
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h1 className="text-xl">İnterfeys mətnləri</h1>
-                <span className="text-sm text-text-secondary">
+                <h1 className="adm-h1">İnterfeys mətnləri</h1>
+                <span className="text-sm text-ink-muted">
                     {missingCount} açarın AZ qarşılığı yoxdur
                 </span>
             </div>
 
             {params.error && (
-                <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                <p className="adm-error">
                     {params.error}
                 </p>
             )}
 
-            <p className="rounded-md border border-border bg-surface px-3 py-2 text-sm leading-relaxed text-text-secondary">
+            <p className="adm-help">
                 Bunlar menyu, düymə və başlıq mətnləridir — komponentlərdəki <code>t(&apos;açar&apos;)</code>
                 çağırışları buradan oxuyur. <strong>Elementlərin</strong> öz başlıq və təsvirləri isə
                 elementin öz formasındadır;{' '}
@@ -67,13 +74,13 @@ export default async function TranslationsPage({
                 </label>
                 <button type="submit" className="adm-btn">Süz</button>
                 {(params.q || params.missing) && (
-                    <Link href="/admin/translations" className="text-sm text-text-secondary hover:text-text-primary">
+                    <Link href="/admin/translations" className="text-sm text-ink-muted hover:text-ink">
                         təmizlə
                     </Link>
                 )}
             </form>
 
-            <table className="adm-table">
+            <div className="adm-table-wrap"><table className="adm-table">
                 <thead>
                     <tr>
                         <th className="w-56">Açar</th>
@@ -89,7 +96,7 @@ export default async function TranslationsPage({
                                 <form action={saveUiTranslationAction} className="flex flex-wrap items-center gap-2">
                                     <input type="hidden" name="key" value={row.key} />
                                     <input type="hidden" name="back" value={back} />
-                                    <code className="w-56 shrink-0 truncate text-xs text-text-secondary">
+                                    <code className="w-56 shrink-0 truncate text-xs text-ink-muted">
                                         {row.key}
                                     </code>
                                     <input name="en" defaultValue={row.en ?? ''}
@@ -98,7 +105,7 @@ export default async function TranslationsPage({
                                            placeholder="tərcümə yoxdur"
                                            className={
                                                'adm-input h-8 flex-1 py-1 text-xs ' +
-                                               (row.az ? '' : 'border-amber-500/40')
+                                               (row.az ? '' : 'border-warn')
                                            } />
                                     <button type="submit" className="adm-btn px-2 py-1 text-xs">yaz</button>
                                 </form>
@@ -118,9 +125,9 @@ export default async function TranslationsPage({
                         </tr>
                     ))}
                 </tbody>
-            </table>
+            </table></div>
 
-            {rows.length === 0 && <p className="text-sm text-text-secondary">Uyğun açar yoxdur.</p>}
+            {rows.length === 0 && <p className="text-sm text-ink-muted">Uyğun açar yoxdur.</p>}
 
             <Pagination
                 basePath="/admin/translations"
@@ -131,8 +138,72 @@ export default async function TranslationsPage({
                 label="açar"
             />
 
-            <form action={saveUiTranslationAction} className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3">
-                <span className="text-xs text-text-secondary">Yeni açar:</span>
+            {/* --------------------------------------------------------------
+                KODDA OLAN, BAZADA OLMAYAN ACARLAR
+
+                Mərhələ 6-dan sonra mətn üç pilləlidir:
+
+                    baza sətri  ->  `site-copy.ts` defoltu  ->  açarın özü
+
+                Yəni aşağıdakı açarlar saytda DÜZGÜN görünür, sadəcə bazada
+                sətirləri yoxdur. Onları burada göstərmək lazımdır, çünki əks
+                halda "bu yazını haradan dəyişim?" sualının cavabı heç yerdə
+                olmazdı — açar nə siyahıda, nə süzgəcdə çıxardı.
+
+                Üstünə basıb yazmaq bazada sətir yaradır və defoltu üstələyir.
+            -------------------------------------------------------------- */}
+            {unoverridden.length > 0 && (
+                <section>
+                    <h2 className="adm-h2 mb-2">
+                        Kodda olan defoltlar{' '}
+                        <span className="text-ink-faint">({unoverridden.length})</span>
+                    </h2>
+
+                    <p className="adm-help mb-3">
+                        Bu açarların bazada sətri yoxdur, ona görə sayt{' '}
+                        <code className="adm-code">src/lib/site-copy.ts</code>-dəki defolt mətni
+                        göstərir. <strong>Heç nə sınıq deyil</strong> — dəyişmək istəsən yaz,
+                        yazdığın baza sətri defoltu üstələyəcək.
+                    </p>
+
+                        <div className="adm-table-wrap"><table className="adm-table">
+                            <tbody>
+                                {unoverridden.map((key) => (
+                                    <tr key={key}>
+                                        <td colSpan={2}>
+                                            <form
+                                                action={saveUiTranslationAction}
+                                                className="flex flex-wrap items-center gap-2"
+                                            >
+                                                <input type="hidden" name="key" value={key} />
+                                                <input type="hidden" name="back" value={back} />
+                                                <code className="w-56 shrink-0 truncate font-mono text-xs text-ink-faint">
+                                                    {key}
+                                                </code>
+                                                <input
+                                                    name="en"
+                                                    defaultValue={SITE_COPY[key]?.en ?? ''}
+                                                    className="adm-input h-8 flex-1 py-1 text-xs"
+                                                />
+                                                <input
+                                                    name="az"
+                                                    defaultValue={SITE_COPY[key]?.az ?? ''}
+                                                    className="adm-input h-8 flex-1 py-1 text-xs"
+                                                />
+                                                <button type="submit" className="adm-btn adm-btn-sm">
+                                                    üstələ
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table></div>
+                </section>
+            )}
+
+            <form action={saveUiTranslationAction} className="flex flex-wrap items-end gap-2 rounded border border-rule p-3">
+                <span className="text-xs text-ink-muted">Yeni açar:</span>
                 <input name="key" placeholder="nav.projects" required className="adm-input h-8 w-56 py-1 text-xs" />
                 <input name="en" placeholder="English" className="adm-input h-8 w-64 py-1 text-xs" />
                 <input name="az" placeholder="Azərbaycanca" className="adm-input h-8 w-64 py-1 text-xs" />

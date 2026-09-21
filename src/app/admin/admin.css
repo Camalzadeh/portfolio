@@ -1,47 +1,202 @@
 /* Admin panelinin stilləri. Yalnız admin layout-u bu faylı import edir, ona
  * görə saytın öz səhifələri bu qaydaların heç birini daşımır.
  *
- * Niyə ayrıca fayl və `@apply`: `globals.css`-də `button { all: unset }` var,
- * yəni hər düymə sıfırdan geyindirilməlidir. Otuz formada eyni on beş Tailwind
- * sinfini təkrarlamaqdansa, onların adı bir yerdə durur. Panel dizayn sistemi
- * deyil — yeddi sinif kifayətdir. */
+ * NİYƏ `@apply` VƏ AYRICA FAYL
+ *
+ * Panelin otuza yaxın forması var və hamısı eyni on beş Tailwind sinfini
+ * təkrarlayırdı. Sinif adları bir yerdə durur ki, düymənin görünüşünü
+ * dəyişmək otuz faylı açmaq olmasın.
+ *
+ * KÖHNƏ HALINDAN FƏRQ
+ *
+ * Bu fayl əvvəl köhnə token adlarını işlədirdi (`bg-surface`,
+ * `text-text-primary`, `border-border`). Saytın dizaynı dəyişəndə o adlar
+ * mənasız qaldı — "surface" işıq rejimində qaralmır, ağarır — və
+ * `tailwind.config.js`-də onlar üçün MÜVƏQQƏTİ körpü saxlanmışdı. Körpü
+ * indi silindi; panel saytla eyni tokenləri işlədir.
+ *
+ * Panel saytdan İKİ şeydə fərqlənir və bu qəsdəndir:
+ *   * daha sıx (sətir hündürlüyü, boşluq) — burada məzmun oxunmur, redaktə
+ *     olunur, yəni bir ekrana çox sətir sığmalıdır;
+ *   * vurğu rəngi yalnız TƏHLÜKƏLİ və DİQQƏT tələb edən yerlərdə işlənir,
+ *     bəzək üçün yox.
+ */
 
-.adm-card {
-    @apply rounded-lg border border-border bg-surface p-5;
+/* ⚠️ BURADA `@layer components` İŞLƏNMİR.
+ *
+ * Bu fayl ayrıca CSS girişidir — `globals.css` kimi `@tailwind` direktivləri
+ * daşımır, ona görə PostCSS onu görəndə düşür:
+ *
+ *     `@layer components` is used but no matching `@tailwind components`
+ *     directive is present
+ *
+ * Qaydalar ona görə üst səviyyədədir. `@apply` yenə işləyir, çünki Tailwind
+ * plugin-i bu faylı da emal edir.
+ */
+
+
+/* --- çərçivə -------------------------------------------------------- */
+
+.adm-shell {
+    display: grid;
+    min-height: 100vh;
+    grid-template-columns: 1fr;
+}
+@media (min-width: 1024px) {
+    .adm-shell { grid-template-columns: 15rem 1fr; }
 }
 
+.adm-side {
+    @apply border-rule bg-paper-raised;
+    border-bottom-width: 1px;
+}
+@media (min-width: 1024px) {
+    .adm-side {
+        border-bottom-width: 0;
+        border-right-width: 1px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+    }
+}
+
+.adm-main {
+    @apply mx-auto w-full max-w-5xl px-5 py-8;
+    min-width: 0;   /* grid uşağının daralmasına icazə verir, yoxsa
+                       geniş cədvəl bütün səhifəni sürüşdürür */
+}
+
+/* --- naviqasiya ----------------------------------------------------- */
+
+.adm-navlink {
+    @apply flex items-center justify-between gap-2 rounded-sm px-3 py-2
+           text-sm text-ink-muted transition-colors hover:bg-paper-sunken hover:text-ink;
+}
+
+.adm-navlink-active {
+    @apply bg-paper-sunken text-ink;
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* --- başlıqlar ------------------------------------------------------ */
+
+.adm-h1 {
+    @apply font-display text-2xl text-ink;
+}
+
+.adm-h2 {
+    @apply text-sm font-semibold uppercase tracking-wide text-ink-faint;
+}
+
+/* --- səth ----------------------------------------------------------- */
+
+.adm-card {
+    @apply rounded border border-rule bg-paper-raised p-4;
+}
+
+/* Diqqət tələb edən qutu. Qırmızı DEYİL: bunlar səhv yox, gözləyən
+ * işlərdir, və hər dəfə qırmızı görmək xəbərdarlığı görünməz edir. */
+.adm-note {
+    @apply rounded border px-3 py-2 text-sm leading-relaxed;
+    border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+    background: color-mix(in srgb, var(--warn) 8%, transparent);
+    color: var(--ink);
+}
+
+.adm-error {
+    @apply rounded border px-3 py-2 text-sm leading-relaxed;
+    border-color: color-mix(in srgb, #d9534f 45%, transparent);
+    background: color-mix(in srgb, #d9534f 10%, transparent);
+    color: var(--ink);
+}
+
+.adm-ok {
+    @apply rounded border px-3 py-2 text-sm leading-relaxed;
+    border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+    background: color-mix(in srgb, var(--ok) 8%, transparent);
+    color: var(--ink);
+}
+
+/* İzah mətni. Paneldə çox sayda "niyə belədir" qeydi var və onlar
+ * formadan görünüş olaraq AYRILMALIDIR, yoxsa oxunmur. */
+.adm-help {
+    @apply rounded border border-rule bg-paper px-3 py-2 text-sm leading-relaxed text-ink-muted;
+}
+
+/* --- forma ---------------------------------------------------------- */
+
 .adm-label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-text-secondary;
+    @apply mb-1 block font-mono text-[0.6875rem] uppercase tracking-wider text-ink-faint;
 }
 
 .adm-hint {
-    @apply mt-1.5 block text-xs leading-relaxed text-text-secondary;
+    @apply mt-1 block text-xs leading-relaxed text-ink-faint;
 }
 
 .adm-input,
 .adm-textarea,
 .adm-select {
-    @apply w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text-primary
-           outline-none transition-colors placeholder:text-text-secondary
-           focus:border-accent;
+    @apply w-full rounded-sm border border-rule bg-paper px-2.5 py-1.5 text-sm text-ink
+           outline-none transition-colors placeholder:text-ink-faint;
+}
+.adm-input:focus,
+.adm-textarea:focus,
+.adm-select:focus {
+    border-color: var(--accent);
 }
 
 .adm-textarea {
     @apply font-mono leading-relaxed;
 }
 
+/* Diqqət çəkməli sahə — boş tərcümə, kateqoriyasız teq. */
+.adm-input-warn {
+    border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+}
+
+/* --- düymələr -------------------------------------------------------- */
+
 .adm-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-border
-           px-3.5 py-2 text-sm font-semibold text-text-primary transition-colors
-           hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-sm border border-rule-strong
+           px-3 py-1.5 text-sm font-medium text-ink transition-colors
+           disabled:cursor-not-allowed disabled:opacity-50;
+}
+.adm-btn:hover:not(:disabled) {
+    @apply bg-paper-sunken;
+    border-color: var(--ink-faint);
 }
 
 .adm-btn-primary {
-    @apply border-transparent bg-accent text-background hover:brightness-110;
+    @apply border-transparent;
+    background: var(--ink);
+    color: var(--paper);
+}
+.adm-btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--accent-ink);
 }
 
 .adm-btn-danger {
-    @apply border-transparent bg-red-500/15 text-red-300 hover:bg-red-500/25;
+    @apply border-transparent;
+    background: color-mix(in srgb, #d9534f 14%, transparent);
+    color: #d9534f;
+}
+.adm-btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, #d9534f 24%, transparent);
+}
+
+.adm-btn-sm {
+    @apply px-2 py-1 text-xs;
+}
+
+/* --- cədvəl ---------------------------------------------------------- */
+
+/* Cədvəl öz sürüşdürmə qabını istəyir. Element siyahısında yeddi sütun
+ * var və dar ekranda onlar SƏHİFƏNİ sürüşdürürdü, yəni naviqasiya da
+ * yerindən tərpənirdi. */
+.adm-table-wrap {
+    @apply overflow-x-auto rounded border border-rule;
 }
 
 .adm-table {
@@ -49,19 +204,47 @@
 }
 
 .adm-table th {
-    @apply border-b border-border px-3 py-2 text-left text-xs font-semibold
-           uppercase tracking-wide text-text-secondary;
+    @apply whitespace-nowrap border-b border-rule bg-paper-sunken px-3 py-2 text-left
+           font-mono text-[0.6875rem] uppercase tracking-wider text-ink-faint;
 }
 
 .adm-table td {
-    @apply border-b border-border px-3 py-2 align-middle;
+    @apply border-b border-rule px-3 py-2 align-middle;
+}
+
+.adm-table tbody tr:last-child td {
+    border-bottom-width: 0;
 }
 
 .adm-table tbody tr:hover {
-    @apply bg-surface-hover;
+    @apply bg-paper-sunken;
 }
 
+/* --- nişanlar -------------------------------------------------------- */
+
 .adm-badge {
-    @apply inline-flex items-center rounded border border-border px-1.5 py-0.5
-           text-[11px] font-medium text-text-secondary;
+    @apply inline-flex items-center gap-1 rounded-sm border border-rule px-1.5 py-0.5
+           font-mono text-[0.6875rem] text-ink-muted;
+}
+
+.adm-badge-warn {
+    border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+    color: var(--warn);
+}
+
+.adm-badge-ok {
+    border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+    color: var(--ok);
+}
+
+/* --- boş vəziyyət ---------------------------------------------------- */
+
+.adm-empty {
+    @apply rounded border border-dashed border-rule px-4 py-10 text-center text-sm text-ink-faint;
+}
+
+/* --- kod ------------------------------------------------------------- */
+
+.adm-code {
+    @apply rounded-sm bg-paper-sunken px-1 py-0.5 font-mono text-[0.75em] text-ink-muted;
 }

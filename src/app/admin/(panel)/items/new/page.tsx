@@ -18,13 +18,13 @@ export default async function NewItemPage() {
     return (
         <div className="space-y-5">
             <div className="flex items-center gap-3">
-                <Link href="/admin/items" className="text-sm text-text-secondary hover:text-text-primary">
+                <Link href="/admin/items" className="text-sm text-ink-muted hover:text-ink">
                     ← Elementlər
                 </Link>
-                <h1 className="text-xl">Yeni element</h1>
+                <h1 className="adm-h1">Yeni element</h1>
             </div>
 
-            <p className="text-sm text-text-secondary">
+            <p className="text-sm text-ink-muted">
                 Media yalnız element yaradıldıqdan sonra əlavə oluna bilir — fayl elementin
                 id-si ilə adlanan qovluğa yazılır.
             </p>

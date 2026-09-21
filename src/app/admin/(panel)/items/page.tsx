@@ -60,14 +60,14 @@ export default async function ItemsPage({
     return (
         <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl">Elementlər</h1>
+                <h1 className="adm-h1">Elementlər</h1>
                 <Link href="/admin/items/new" className="adm-btn adm-btn-primary">
                     Yeni element
                 </Link>
             </div>
 
             {params.deleted && (
-                <p className="rounded-md border border-border bg-surface px-3 py-2 text-sm text-text-secondary">
+                <p className="adm-help">
                     <code>{params.deleted}</code> silindi.
                 </p>
             )}
@@ -77,7 +77,7 @@ export default async function ItemsPage({
                 `page` sahəsi QƏSDƏN YOXDUR: süzgəci dəyişəndə birinci səhifəyə
                 qayıtmaq lazımdır, yoxsa iki nəticə qalanda "7-ci səhifə" boş
                 görünər və adam nəticə yoxdur sanar. */}
-            <form className="grid gap-3 rounded-md border border-border bg-surface p-4 md:grid-cols-4">
+            <form className="grid gap-3 rounded border border-rule bg-paper-raised p-4 md:grid-cols-4">
                 <div className="md:col-span-2">
                     <label className="adm-label" htmlFor="q">Axtarış</label>
                     <input id="q" name="q" defaultValue={params.q ?? ''} className="adm-input"
@@ -147,13 +147,16 @@ export default async function ItemsPage({
                 <div className="flex items-end gap-3 md:col-span-4">
                     <button type="submit" className="adm-btn">Süz</button>
                     {filtered && (
-                        <Link href="/admin/items" className="text-sm text-text-secondary hover:text-text-primary">
+                        <Link href="/admin/items" className="text-sm text-ink-muted hover:text-ink">
                             təmizlə
                         </Link>
                     )}
                 </div>
             </form>
 
+            {/* Cədvəlin ÖZ sürüşdürmə qabı var. Səkkiz sütun dar ekranda
+                SƏHİFƏNİ sürüşdürürdü, yəni yan menyu da yerindən tərpənirdi. */}
+            <div className="adm-table-wrap">
             <table className="adm-table">
                 <thead>
                     <tr>
@@ -163,6 +166,8 @@ export default async function ItemsPage({
                         <th className="w-16">Teq</th>
                         <th className="w-16">Media</th>
                         <th className="w-16">AZ</th>
+                        <th className="w-16" title="kart mətni (summary)">Kart</th>
+                        <th className="w-16" title="ana səhifədəki seçilmiş işlər">Ana</th>
                         <th className="w-28">Vəziyyət</th>
                     </tr>
                 </thead>
@@ -173,21 +178,34 @@ export default async function ItemsPage({
                                 <Link href={`/admin/items/${item.id}`} className="font-medium hover:text-accent">
                                     {item.title}
                                 </Link>
-                                <div className="text-xs text-text-secondary">
+                                <div className="text-xs text-ink-muted">
                                     {item.id}
                                     {item.subtype && <> · {item.subtype}</>}
                                 </div>
                             </td>
-                            <td className="text-text-secondary">{TYPE_LABELS[item.type] ?? item.type}</td>
-                            <td className="text-text-secondary">{formatDate(item.date_year, item.date_month)}</td>
-                            <td className={item.tag_count === 0 ? 'text-amber-400' : 'text-text-secondary'}>
+                            <td className="text-ink-muted">{TYPE_LABELS[item.type] ?? item.type}</td>
+                            <td className="text-ink-muted">{formatDate(item.date_year, item.date_month)}</td>
+                            <td className={item.tag_count === 0 ? 'text-warn' : 'text-ink-muted'}>
                                 {item.tag_count}
                             </td>
-                            <td className="text-text-secondary">{item.media_count}</td>
+                            <td className="text-ink-muted">{item.media_count}</td>
                             <td>
                                 {item.has_az
-                                    ? <span className="text-text-secondary">✓</span>
-                                    : <span className="text-amber-400" title="azərbaycanca başlıq yoxdur">—</span>}
+                                    ? <span className="text-ink-muted">✓</span>
+                                    : <span className="text-warn" title="azərbaycanca başlıq yoxdur">—</span>}
+                            </td>
+                            <td>
+                                {/* Kart mətni olmayan element saytda təsvirin
+                                    kəsilmiş ilk cümləsi ilə görünür — işləyir,
+                                    amma pis oxunur. */}
+                                {item.has_summary
+                                    ? <span className="text-ink-muted">✓</span>
+                                    : <span className="text-warn" title="kart mətni yoxdur">—</span>}
+                            </td>
+                            <td>
+                                {item.featured
+                                    ? <span className="text-accent" title="ana səhifədə görünür">●</span>
+                                    : <span className="text-ink-faint">·</span>}
                             </td>
                             <td>
                                 {/* Dərc vəziyyətini dəyişmək üçün formanı açmaq
@@ -200,8 +218,8 @@ export default async function ItemsPage({
                                         className={
                                             'rounded border px-2 py-0.5 text-xs transition-colors ' +
                                             (item.published
-                                                ? 'border-border text-text-secondary hover:text-text-primary'
-                                                : 'border-amber-500/40 text-amber-400')
+                                                ? 'border-rule text-ink-muted hover:text-ink'
+                                                : 'border-warn text-warn')
                                         }
                                     >
                                         {item.published ? 'dərc olunub' : 'qaralama'}
@@ -212,9 +230,10 @@ export default async function ItemsPage({
                     ))}
                 </tbody>
             </table>
+            </div>
 
             {items.rows.length === 0 && (
-                <p className="text-sm text-text-secondary">Uyğun element tapılmadı.</p>
+                <p className="adm-empty">Uyğun element tapılmadı.</p>
             )}
 
             {/* `deleted` linklərə KÖÇÜRÜLMÜR: o, birdəfəlik bildirişdir,

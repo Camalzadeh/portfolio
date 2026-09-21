@@ -33,7 +33,7 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
         <div className="adm-card space-y-5">
             <div className="flex items-center justify-between">
                 <h2 className="text-sm font-semibold">Media</h2>
-                <span className="text-xs text-text-secondary">{media.length} sətir</span>
+                <span className="text-xs text-ink-muted">{media.length} sətir</span>
             </div>
 
             {media.length > 0 && (
@@ -71,12 +71,12 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
                                     </form>
                                     <a
                                         href={target(row)} target="_blank" rel="noreferrer"
-                                        className="mt-1 block truncate text-xs text-text-secondary hover:text-accent"
+                                        className="mt-1 block truncate text-xs text-ink-muted hover:text-accent"
                                     >
                                         {target(row)}
                                     </a>
                                 </td>
-                                <td className="text-text-secondary">{row.sort_index}</td>
+                                <td className="text-ink-muted">{row.sort_index}</td>
                                 <td>
                                     <form action={deleteMediaAction}>
                                         <input type="hidden" name="media_id" value={row.id} />
@@ -92,40 +92,40 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
             )}
 
             <div className="grid gap-5 md:grid-cols-2">
-                <form action={uploadFormAction} className="space-y-2 rounded-md border border-border p-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                <form action={uploadFormAction} className="space-y-2 rounded border border-rule p-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                         Fayl yüklə
                     </h3>
                     <input type="hidden" name="item_id" value={itemId} />
 
                     {uploadState.error && (
-                        <p className="text-xs text-red-300">{uploadState.error}</p>
+                        <p className="text-xs text-warn">{uploadState.error}</p>
                     )}
 
                     <input
                         type="file" name="file" required
                         accept="application/pdf,image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm"
-                        className="block w-full text-xs text-text-secondary file:mr-3 file:rounded file:border file:border-border file:bg-surface file:px-2 file:py-1 file:text-xs file:text-text-primary"
+                        className="block w-full text-xs text-ink-muted file:mr-3 file:rounded file:border file:border-rule file:bg-paper-raised file:px-2 file:py-1 file:text-xs file:text-ink"
                     />
                     <input name="title" className="adm-input" placeholder="başlıq (istəyə bağlı)" />
 
                     <button type="submit" className="adm-btn adm-btn-primary w-full" disabled={uploading}>
                         {uploading ? 'Yüklənir…' : 'Yüklə'}
                     </button>
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-xs text-ink-muted">
                         Hədd 16 MB. Növ fayldan özü müəyyən olunur. Böyük video link kimi əlavə edilməlidir —
                         29.5 MB-lıq demo faylı heç bir ziyarətçiyə göndərilməməlidir.
                     </p>
                 </form>
 
-                <form action={linkFormAction} className="space-y-2 rounded-md border border-border p-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                <form action={linkFormAction} className="space-y-2 rounded border border-rule p-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                         Xarici link
                     </h3>
                     <input type="hidden" name="item_id" value={itemId} />
 
                     {linkState.error && (
-                        <p className="text-xs text-red-300">{linkState.error}</p>
+                        <p className="text-xs text-warn">{linkState.error}</p>
                     )}
 
                     <select name="kind" className="adm-select" defaultValue="url">
@@ -140,7 +140,7 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
                     <button type="submit" className="adm-btn w-full" disabled={linking}>
                         {linking ? 'Əlavə olunur…' : 'Əlavə et'}
                     </button>
-                    <p className="text-xs text-text-secondary">
+                    <p className="text-xs text-ink-muted">
                         GitHub <code>blob/</code> linki avtomatik <code>raw.githubusercontent.com</code>-a
                         çevrilir — <code>blob/</code> ünvanı şəkil yox, HTML səhifəsi qaytarır.
                     </p>
