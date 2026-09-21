@@ -71,6 +71,33 @@ slug in the panel is a real need. Without it the rename fails on the foreign key
 deleting the row to recreate it under a new id would take the item's tags, media and
 translations with it.
 
+### 0003_site_v2.sql
+
+It adds no tables either — three things on `items`:
+
+| | |
+|---|---|
+| `featured` | which projects the front page shows. The front page used to show everything; it now shows a selection, and **which** items are selected is a content decision, so it cannot live in code. |
+| `summary` | one line for a card. `description` is the full text — 1400+ characters on one entry, with markdown headings — and cutting it at a character count breaks a sentence mid-word, which is what the old cards did. |
+| `search_text`, `search_tsv` | generated columns for search. |
+
+The search columns flatten **every leaf value of `details`** into one text field via
+`items_search_text()`, a small `IMMUTABLE` SQL function. Without that, search saw only
+`title`, `description` and `details->>'topics'` — one of the thirty keys that exist.
+
+Tag names, translations and media titles cannot go into a generated column, because a
+generated expression may only read its own row. The search query joins them instead.
+
+`string_agg` inside the function is given an explicit `ORDER BY`. A function declared
+`IMMUTABLE` must return the same answer for the same input, and an unordered aggregate has
+no such guarantee.
+
+**`pg_trgm` is deliberately absent, so search does not tolerate typos.** It requires
+`CREATE EXTENSION`. On the host the `portfolio` role owns its database but is not a
+superuser; the local container runs as `POSTGRES_USER`, which is. The migration would pass
+locally and fail on the host — inside `backup → migrate → up -d`, where a failure stops the
+release. This is the exact shape of a local test that lies.
+
 ## Importing content
 
 ```bash

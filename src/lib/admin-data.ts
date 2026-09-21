@@ -374,11 +374,13 @@ export interface ItemDetail {
     type: ItemType;
     subtype: string | null;
     title: string;
+    summary: string | null;
     description: string | null;
     date_year: number | null;
     date_month: number | null;
     date_day: number | null;
     published: boolean;
+    featured: boolean;
     sort_index: number;
     details: Record<string, unknown>;
     legacy_folder: string | null;
@@ -388,8 +390,8 @@ export interface ItemDetail {
 
 export async function getItem(id: string): Promise<ItemDetail | null> {
     const rows = await query<Omit<ItemDetail, 'tagIds' | 'translations'>>(`
-        SELECT id, type, subtype, title, description,
-               date_year, date_month, date_day, published, sort_index,
+        SELECT id, type, subtype, title, summary, description,
+               date_year, date_month, date_day, published, featured, sort_index,
                details, legacy_folder
         FROM items WHERE id = $1
     `, [id]);
@@ -418,11 +420,13 @@ export interface ItemInput {
     type: ItemType;
     subtype: string | null;
     title: string;
+    summary: string | null;
     description: string | null;
     dateYear: number | null;
     dateMonth: number | null;
     dateDay: number | null;
     published: boolean;
+    featured: boolean;
     sortIndex: number;
     details: Record<string, unknown>;
     legacyFolder: string | null;
@@ -488,14 +492,15 @@ export async function createItem(input: ItemInput): Promise<void> {
 
     await transaction(async (q) => {
         await q(`
-            INSERT INTO items (id, type, subtype, title, description,
+            INSERT INTO items (id, type, subtype, title, summary, description,
                                date_year, date_month, date_day,
-                               published, sort_index, details, legacy_folder)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                               published, featured, sort_index, details, legacy_folder)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
         `, [
-            input.id, input.type, input.subtype, input.title, input.description,
+            input.id, input.type, input.subtype, input.title, input.summary, input.description,
             input.dateYear, input.dateMonth, input.dateDay,
-            input.published, input.sortIndex, JSON.stringify(input.details), input.legacyFolder,
+            input.published, input.featured, input.sortIndex,
+            JSON.stringify(input.details), input.legacyFolder,
         ]);
 
         await writeTagsAndTranslations(q, input.id, input);
@@ -514,16 +519,18 @@ export async function updateItem(currentId: string, input: ItemInput): Promise<v
     await transaction(async (q) => {
         const updated = await q<{ id: string }>(`
             UPDATE items SET
-                id = $2, type = $3, subtype = $4, title = $5, description = $6,
-                date_year = $7, date_month = $8, date_day = $9,
-                published = $10, sort_index = $11, details = $12, legacy_folder = $13
+                id = $2, type = $3, subtype = $4, title = $5, summary = $6, description = $7,
+                date_year = $8, date_month = $9, date_day = $10,
+                published = $11, featured = $12, sort_index = $13,
+                details = $14, legacy_folder = $15
             WHERE id = $1
             RETURNING id
         `, [
             currentId,
-            input.id, input.type, input.subtype, input.title, input.description,
+            input.id, input.type, input.subtype, input.title, input.summary, input.description,
             input.dateYear, input.dateMonth, input.dateDay,
-            input.published, input.sortIndex, JSON.stringify(input.details), input.legacyFolder,
+            input.published, input.featured, input.sortIndex,
+            JSON.stringify(input.details), input.legacyFolder,
         ]);
 
         if (!updated.length) throw new AdminError('Element tapılmadı — silinib?');

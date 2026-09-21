@@ -1,17 +1,50 @@
-import { notFound } from "next/navigation";
-import { getPortfolioData } from "@/lib/portfolio-data";
-import ProjectDetailView from "@/components/ProjectDetailView";
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 
-export default async function ProjectsDetailPage(
-    { params }: { params: Promise<{ id: string }> },
-) {
+import ItemDetail from '@/components/site/ItemDetail';
+import { getTranslator } from '@/lib/lang';
+import { cardText, getItem, getSiblings } from '@/lib/site-data';
+
+// Bir layihənin səhifəsi.
+//
+// ⚠️ MÖVCUD OLMAYAN SƏHİFƏ HƏQİQİ 404 QAYTARIR. Köhnə saytda bu səhifə
+// "Project Not Found" yazısını 200 STATUSU ilə verirdi — yəni axtarış motoru
+// üçün o ünvan mövcud sayılırdı və indekslənirdi. `notFound()` Next-in 404
+// cavabını qaytarır.
+
+interface Props {
+    params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { id } = await params;
-    const data = await getPortfolioData();
-    const project = data.projects.items.find((i) => i.id === id);
+    const item = await getItem(id);
+    if (!item || item.type !== 'project') return { title: 'Not found' };
 
-    // Köhnə versiya "Project Not Found" yazısını 200 statusu ilə göstərirdi —
-    // yəni axtarış motoru üçün bu, mövcud səhifə idi. İndi əsl 404-dür.
-    if (!project) notFound();
+    return {
+        title: item.title,
+        description: cardText(item) || undefined,
+    };
+}
 
-    return <ProjectDetailView project={project} />;
+export default async function ProjectPage({ params }: Props) {
+    const { id } = await params;
+    const [{ lang, t }, item] = await Promise.all([getTranslator(), getItem(id)]);
+
+    // Növ də yoxlanılır: `/projects/<akademik-element>` ünvanı bu səhifəni
+    // açmamalıdır, yoxsa eyni element iki ayrı ünvanda görünər.
+    if (!item || item.type !== 'project') notFound();
+
+    const siblings = await getSiblings('project', item.id);
+
+    return (
+        <ItemDetail
+            item={item}
+            siblings={siblings}
+            backHref="/projects"
+            backLabel={t('work.title')}
+            lang={lang}
+            t={t}
+        />
+    );
 }

@@ -126,11 +126,32 @@ export default function ItemForm({
                 </div>
 
                 <div>
+                    <label className="adm-label" htmlFor="summary">Qısa mətn (kart üçün)</label>
+                    <textarea
+                        id="summary" name="summary" className="adm-textarea" rows={2}
+                        defaultValue={item?.summary ?? ''}
+                        placeholder="Bir cümlə — siyahılarda və kartlarda görünən mətn"
+                    />
+                    {/* Boş buraxmaq QƏSDƏN mümkündür: sayt o halda təsvirin
+                        ilk cümləsini kəsir. Amma kəsilmiş cümlə heç vaxt əl ilə
+                        yazılmış bir sətir qədər yaxşı olmur — 1400 simvolluq
+                        təsvirdə birinci cümlə "Key Technical Contributions:"
+                        ola bilər. */}
+                    <span className="adm-hint">
+                        Boş qalsa təsvirin ilk cümləsi işlənir.
+                    </span>
+                </div>
+
+                <div>
                     <label className="adm-label" htmlFor="description">Təsvir</label>
                     <textarea
                         id="description" name="description" className="adm-textarea" rows={4}
                         defaultValue={item?.description ?? ''}
                     />
+                    <span className="adm-hint">
+                        Markdown işləyir: <code>* madde</code>, <code>**qalın**</code>,{' '}
+                        <code>`kod`</code>. Sayt bunları həqiqi siyahı və qalın mətnə çevirir.
+                    </span>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-5">
@@ -154,11 +175,19 @@ export default function ItemForm({
                         <input id="sort_index" name="sort_index" className="adm-input"
                                inputMode="numeric" defaultValue={item?.sort_index ?? 0} />
                     </div>
-                    <div className="flex items-end pb-2">
+                    <div className="flex flex-col justify-end gap-1 pb-2">
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                             <input type="checkbox" name="published"
                                    defaultChecked={item ? item.published : true} />
                             Dərc olunub
+                        </label>
+                        {/* Ana səhifədəki "Seçilmiş işlər" bölməsi bu
+                            bayrağa baxır. Kodda siyahı YOXDUR — hansının
+                            seçiləcəyi məzmun qərarıdır. */}
+                        <label className="flex cursor-pointer items-center gap-2 text-sm">
+                            <input type="checkbox" name="featured"
+                                   defaultChecked={item ? item.featured : false} />
+                            Ana səhifədə
                         </label>
                     </div>
                 </div>

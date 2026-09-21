@@ -1,11 +1,34 @@
-// SERVER komponenti. Client-ə yalnız altı layihə keçir.
-import { getPortfolioData } from "@/lib/portfolio-data";
-import ProjectsClient from "./ProjectsClient";
+import type { Metadata } from 'next';
+
+import ItemCard from '@/components/site/ItemCard';
+import SectionHead from '@/components/site/SectionHead';
+import { getTranslator } from '@/lib/lang';
+import { getProjects } from '@/lib/site-data';
+
+// Layihələr siyahısı. SERVER komponentidir.
+//
+// Köhnə variantda bu səhifə `ProjectsClient`-ə ötürülürdü və orada `useState`
+// ilə teq süzgəci vardı — yəni altı element üçün bir müştəri komponenti,
+// `framer-motion` animasiyaları və brauzerdə filtrləmə. Altı element filtr
+// istəmir; siyahı bir ekrandan azdır.
+
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await getTranslator();
+    return { title: t('work.title'), description: t('work.lede') };
+}
 
 export default async function ProjectsPage() {
-    const data = await getPortfolioData();
-    const projects = [...data.projects.items].sort(
-        (a, b) => (b.date?.year ?? 0) - (a.date?.year ?? 0),
+    const [{ lang, t }, projects] = await Promise.all([getTranslator(), getProjects()]);
+
+    return (
+        <section className="wrap py-16 sm:py-20">
+            <SectionHead eyebrow={`${projects.length}`} title={t('work.title')} lede={t('work.lede')} />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+                {projects.map((item) => (
+                    <ItemCard key={item.id} item={item} lang={lang} />
+                ))}
+            </div>
+        </section>
     );
-    return <ProjectsClient projects={projects} />;
 }
