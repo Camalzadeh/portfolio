@@ -1,0 +1,191 @@
+'use server';
+
+import { redirect } from 'next/navigation';
+import { updateTag } from 'next/cache';
+
+import { AdminError, describeDbError, requireText } from '@/lib/admin-data';
+import { requireSession } from '@/lib/auth';
+import {
+    activateCvVersion,
+    buildSnapshot,
+    deactivateCvVersion,
+    deleteCvVersion,
+    DEFAULT_OPTIONS,
+    getCvVersion,
+    insertCvVersion,
+    setCvPdfPath,
+    type CvOptions,
+} from '@/lib/cv-data';
+import { normaliseLang } from '@/lib/lang-shared';
+import { removeUpload, storeUpload } from '@/lib/media-store';
+import { getSettings, PORTFOLIO_TAG } from '@/lib/portfolio-data';
+import { getExperience, getProjects, getCredentials } from '@/lib/site-data';
+import { readSettings } from '@/lib/site-settings';
+
+// Keş teqi saytın oxuma qatı ilə EYNİDİR və bu şərtdir: saytın CV bölməsi
+// aktiv versiyanı oxuyur, yəni versiya dəyişəndə həmin səhifələrin keşi də
+// ləğv olunmalıdır. Ayrı teq işlətsək, paneldə seçilən versiya saytda bir saat
+// sonra görünərdi — "bəzən işləyir" sinfindən bir qüsur.
+
+function readOptions(formData: FormData): CvOptions {
+    return {
+        ...DEFAULT_OPTIONS,
+        itemIds: formData.getAll('items').map((v) => String(v)),
+        includeSkills: formData.get('includeSkills') === 'on',
+        skillLimit: Math.min(60, Math.max(0, Number(formData.get('skillLimit') ?? 18) || 0)),
+        showTags: formData.get('showTags') === 'on',
+        showLinks: formData.get('showLinks') === 'on',
+        showScores: formData.get('showScores') === 'on',
+        summary: String(formData.get('summary') ?? ''),
+    };
+}
+
+/**
+ * Yeni versiya yaradır.
+ *
+ * Məzmun BURADA, yaradılma anında oxunur və `snapshot`-a yazılır. Sonrakı
+ * redaktələr bu versiyaya təsir etmir — səbəb `0004_cv.sql`-in başındadır.
+ */
+export async function createCvVersionAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    let id: number;
+    try {
+        const label = requireText(formData.get('label'), 'Ad');
+        const lang = normaliseLang(String(formData.get('lang') ?? 'en'));
+        const options = readOptions(formData);
+
+        if (options.itemIds.length === 0) {
+            throw new AdminError('Ən azı bir element seçilməlidir — boş CV yaradılmır.');
+        }
+
+        const [projects, experience, credentials, rawSettings] = await Promise.all([
+            getProjects(),
+            getExperience(),
+            getCredentials(),
+            getSettings(),
+        ]);
+
+        const settings = readSettings(rawSettings);
+        const items = [...experience, ...projects, ...credentials.items];
+
+        // Bacarıqlar `buildSnapshot`-un içində, SEÇİLMİŞ elementlərdən sayılır.
+        // Qlobal sayğac (`getSkillMatrix`) burada səhv cavab verirdi — səbəbi
+        // `cv-data.ts`-dəki `skillsFrom` şərhindədir.
+        const snapshot = buildSnapshot(
+            items,
+            {
+                name: 'Humbat Jamalov',
+                role: lang === 'az' ? 'Mobil və Backend mühəndisi' : 'Mobile & Backend Engineer',
+                email: settings.socials.email,
+                github: settings.socials.github,
+                linkedin: settings.socials.linkedin,
+            },
+            options,
+            lang,
+        );
+
+        id = await insertCvVersion({ label, lang, options, snapshot });
+    } catch (err) {
+        redirect(`/admin/cv?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect(`/admin/cv/${id}`);
+}
+
+export async function activateCvVersionAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    await activateCvVersion(id);
+    // Sayt aktiv versiyanı göstərir — keş dərhal ləğv olunmalıdır.
+    updateTag(PORTFOLIO_TAG);
+
+    redirect(`/admin/cv/${id}?saved=1`);
+}
+
+export async function deactivateCvVersionAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    await deactivateCvVersion(id);
+    updateTag(PORTFOLIO_TAG);
+
+    redirect(`/admin/cv/${id}?saved=1`);
+}
+
+export async function deleteCvVersionAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    // Əvvəlcə fayl, sonra sətir DEYİL — tərsi. Sətir getdisə fayl sahibsiz
+    // qalır və bu görünmür; fayl getsə və sətir qalsa, sayt sınıq link
+    // göstərər. `media` cədvəlindəki silmə də eyni sıradadır.
+    const version = await getCvVersion(id);
+    await deleteCvVersion(id);
+    await removeUpload(version?.pdf_path ?? null);
+
+    updateTag(PORTFOLIO_TAG);
+    redirect('/admin/cv');
+}
+
+/**
+ * Brauzerdən çap edilmiş PDF-i versiyaya bağlayır.
+ *
+ * Server PDF YARATMIR (bax `0004_cv.sql`), ona görə fayl sahibin özündən
+ * gəlir. Media anbarına düşür, yəni produksiyada onu Caddy verir — Node
+ * 2 MB-lıq PDF ötürməməlidir.
+ */
+export async function attachCvPdfAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    try {
+        const file = formData.get('pdf');
+        if (!(file instanceof File) || file.size === 0) {
+            throw new AdminError('Fayl seçilməyib.');
+        }
+        if (file.type !== 'application/pdf') {
+            throw new AdminError('Yalnız PDF qəbul olunur.');
+        }
+
+        const previous = (await getCvVersion(id))?.pdf_path ?? null;
+
+        // `storeUpload` faylı element id-si altında qruplaşdırır; CV üçün
+        // id kimi `cv-<id>` işlənir, yəni anbarda yerləri qarışmır.
+        const stored = await storeUpload(`cv-${id}`, file);
+        await setCvPdfPath(id, stored.storagePath);
+
+        // Köhnə fayl YENİSİ YAZILDIQDAN SONRA silinir. Tərsi olsa və yükləmə
+        // yarıda qalsa, versiya heç bir fayla sahib olmazdı.
+        await removeUpload(previous);
+
+        updateTag(PORTFOLIO_TAG);
+    } catch (err) {
+        redirect(`/admin/cv/${id}?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect(`/admin/cv/${id}?saved=1`);
+}
+
+export async function removeCvPdfAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    const version = await getCvVersion(id);
+    await setCvPdfPath(id, null);
+    await removeUpload(version?.pdf_path ?? null);
+
+    updateTag(PORTFOLIO_TAG);
+    redirect(`/admin/cv/${id}?saved=1`);
+}

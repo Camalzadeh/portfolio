@@ -98,6 +98,29 @@ superuser; the local container runs as `POSTGRES_USER`, which is. The migration 
 locally and fail on the host — inside `backup → migrate → up -d`, where a failure stops the
 release. This is the exact shape of a local test that lies.
 
+### 0004_cv.sql
+
+One table, `cv_versions`, and two decisions worth keeping.
+
+**`snapshot` holds the content itself, not a reference.** A CV is a document you send; the one
+you sent in March must not change because a project description was edited in April. The cost is
+that versions go stale, which is the correct trade: a fresh one is a button away and the old one
+survives.
+
+**"One active version per language" is enforced here, not in code:**
+
+```sql
+CREATE UNIQUE INDEX cv_versions_one_active_per_lang
+    ON cv_versions (lang) WHERE is_active;
+```
+
+Activating is two updates — old off, new on. A failure between them would leave two active rows
+or none, and the site reads exactly one. The updates run in a transaction and in that order;
+reversed, they hit the index.
+
+`pdf_path` is checked to start with `media/`. Rows under `fixed_data/` are repository files and
+the panel must never point a deletable record at one.
+
 ## Importing content
 
 ```bash

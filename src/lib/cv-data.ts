@@ -1,0 +1,354 @@
+// CV generasiyası.
+//
+// NƏ EDİR: panelə seçim verir, seçimə görə bazadan bir CV yığır, və yığdığını
+// DONDURUR. Dondurulmuş nüsxə `cv_versions.snapshot`-dadır.
+//
+// ⚠️ NİYƏ DONDURULUR (0004 miqrasiyasında da yazılıb, burada təkrarlanır,
+// çünki bu faylı oxuyan adam sualı burada verəcək):
+//
+// CV göndərilən sənəddir. Mart ayında bir işə göndərilən CV, aprel ayında
+// panelə girib bir layihənin təsvirini dəyişəndə SƏSSİZCƏ dəyişməməlidir —
+// əks halda "sənə göndərdiyim CV" ilə "linkdə duran CV" bir-birini tutmaz və
+// bunu heç kim fərq etməz.
+//
+// Qiyməti: versiya köhnəlir. Təzə məzmun istəyən yeni versiya yaradır — bir
+// düymədir və köhnəsi yerində qalır.
+//
+// PDF BURADA YARANMIR. Səhifə HTML-dir və brauzerin çap funksiyası ilə PDF-ə
+// yazılır; səbəb 0004-ün başındadır.
+
+import { query, transaction } from '@/lib/db';
+import type { Lang } from '@/lib/lang-shared';
+import { detailList, detailString, formatDate, type SiteItem } from '@/lib/site-data';
+
+// ---------------------------------------------------------------------------
+// formalar
+// ---------------------------------------------------------------------------
+
+/** Generasiya zamanı seçilənlər. Formadan gəlir, versiya ilə birlikdə saxlanılır. */
+export interface CvOptions {
+    /** Hansı elementlər daxil edilsin. BOŞ massiv "heç biri" deməkdir, "hamısı" yox. */
+    itemIds: string[];
+    /** Bacarıqlar bölməsi. */
+    includeSkills: boolean;
+    /** Neçə bacarıq göstərilsin — CV bir səhifə olmalıdır. */
+    skillLimit: number;
+    /** Element başlıqlarının altında teqlər. */
+    showTags: boolean;
+    /** GitHub/veb linkləri. */
+    showLinks: boolean;
+    /** Nəticə və mükafat sətirləri (akademik üçün). */
+    showScores: boolean;
+    /** Yuxarıdakı bir abzaslıq mətn. Boşdursa bölmə çıxmır. */
+    summary: string;
+}
+
+export const DEFAULT_OPTIONS: CvOptions = {
+    itemIds: [],
+    includeSkills: true,
+    skillLimit: 18,
+    showTags: true,
+    showLinks: true,
+    showScores: true,
+    summary: '',
+};
+
+export interface CvEntry {
+    id: string;
+    title: string;
+    org: string | null;
+    meta: string | null;      // tarix · yer · müddət
+    lines: string[];          // maddələr
+    tags: string[];
+    links: { label: string; url: string }[];
+    note: string | null;      // nəticə / mükafat
+}
+
+export interface CvSection {
+    key: string;
+    title: string;
+    entries: CvEntry[];
+}
+
+export interface CvSnapshot {
+    generatedAt: string;
+    lang: Lang;
+    name: string;
+    role: string;
+    contact: { label: string; value: string; href: string | null }[];
+    summary: string;
+    sections: CvSection[];
+    skills: string[];
+}
+
+export interface CvVersion {
+    id: number;
+    label: string;
+    lang: Lang;
+    options: CvOptions;
+    snapshot: CvSnapshot;
+    pdf_path: string | null;
+    is_active: boolean;
+    created_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// maddələrin çıxarılması
+// ---------------------------------------------------------------------------
+
+/**
+ * Təsvirdən CV maddələri çıxarır.
+ *
+ * Mənbə mətni markdown daşıyır (`* **Başlıq:** izah`). CV-də ulduz və ikiqat
+ * ulduz görünməməlidir, ona görə işarələr təmizlənir — `RichText` kimi
+ * elementlərə çevrilmir, çünki burada nəticə düz mətndir və `snapshot`-a
+ * JSON kimi yazılır.
+ *
+ * Maddə yoxdursa, mətn cümlələrə bölünür və ilk ikisi götürülür: tam abzas
+ * CV sətrində çox uzundur.
+ */
+function toBullets(text: string | null, limit = 4): string[] {
+    if (!text) return [];
+    const clean = (s: string) =>
+        s.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').trim();
+
+    const bullets = text
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => /^[*-]\s+/.test(l))
+        .map((l) => clean(l.replace(/^[*-]\s+/, '')))
+        .filter(Boolean);
+
+    if (bullets.length > 0) return bullets.slice(0, limit);
+
+    const flat = clean(text.replace(/\s+/g, ' '));
+    if (!flat) return [];
+    return flat
+        .split(/(?<=[.!?])\s+/)
+        .filter((s) => s.length > 30)
+        .slice(0, 2);
+}
+
+function entryFor(item: SiteItem, lang: Lang, options: CvOptions): CvEntry {
+    const d = item.details;
+
+    const org = detailString(d, 'organization')
+        ?? detailString(d, 'deployed_organization');
+
+    const metaParts = [
+        formatDate(item.date, lang),
+        detailString(d, 'duration'),
+        detailString(d, 'place'),
+    ].filter(Boolean);
+
+    // Layihələrdə `key_features` təsvirdən daha yaxşı maddə mənbəyidir:
+    // təsvir bir abzasdır, `key_features` isə onsuz da siyahıdır.
+    const features = detailList(d, 'key_features');
+    const lines = features.length > 0
+        ? features.slice(0, 4)
+        : toBullets(item.description);
+
+    const links: { label: string; url: string }[] = [];
+    if (options.showLinks) {
+        for (const [key, label] of [['github_url', 'GitHub'], ['web_url', 'Live']] as const) {
+            const url = detailString(d, key);
+            if (url) links.push({ label, url });
+        }
+    }
+
+    const note = options.showScores
+        ? detailString(d, 'award') ?? detailString(d, 'score') ?? null
+        : null;
+
+    return {
+        id: item.id,
+        title: detailString(d, 'position') ?? item.title,
+        org,
+        meta: metaParts.length > 0 ? metaParts.join(' · ') : null,
+        lines,
+        tags: options.showTags ? item.tags.slice(0, 8).map((t) => t.name) : [],
+        links,
+        note,
+    };
+}
+
+// ---------------------------------------------------------------------------
+// snapshot qurulması
+// ---------------------------------------------------------------------------
+
+const SECTION_TITLES: Record<string, Record<Lang, string>> = {
+    experience: { en: 'Experience', az: 'Təcrübə' },
+    project:    { en: 'Projects',   az: 'Layihələr' },
+    academic:   { en: 'Education & credentials', az: 'Təhsil və akademik qeydlər' },
+};
+
+/**
+ * Seçilmiş elementlərdən CV qurur.
+ *
+ * Sıra sabitdir: təcrübə → layihə → akademik. Bu, CV-nin oxunma sırasıdır və
+ * seçimə buraxılmır — işə götürən adam əvvəlcə "harada işləyib" sualına cavab
+ * axtarır.
+ */
+export function buildSnapshot(
+    items: SiteItem[],
+    profile: { name: string; role: string; email?: string; github?: string; linkedin?: string },
+    options: CvOptions,
+    lang: Lang,
+): CvSnapshot {
+    const chosen = new Set(options.itemIds);
+    const selected = items.filter((i) => chosen.has(i.id));
+
+    const order: SiteItem['type'][] = ['experience', 'project', 'academic'];
+    const sections: CvSection[] = [];
+
+    for (const type of order) {
+        const entries = selected
+            .filter((i) => i.type === type)
+            .map((i) => entryFor(i, lang, options));
+        if (entries.length > 0) {
+            sections.push({ key: type, title: SECTION_TITLES[type][lang], entries });
+        }
+    }
+
+    const contact = [
+        profile.email && { label: 'Email', value: profile.email, href: `mailto:${profile.email}` },
+        profile.github && { label: 'GitHub', value: profile.github.replace(/^https?:\/\//, ''), href: profile.github },
+        profile.linkedin && { label: 'LinkedIn', value: profile.linkedin.replace(/^https?:\/\//, ''), href: profile.linkedin },
+    ].filter((v): v is { label: string; value: string; href: string } => Boolean(v));
+
+    return {
+        // Tarix snapshot-un İÇİNDƏDİR, yalnız sətirdə yox: sənəd özü nə vaxt
+        // yarandığını daşımalıdır, çünki çap olunub əldən-ələ gedə bilər.
+        generatedAt: new Date().toISOString(),
+        lang,
+        name: profile.name,
+        role: profile.role,
+        contact,
+        summary: options.summary.trim(),
+        sections,
+        skills: options.includeSkills ? skillsFrom(selected, options.skillLimit) : [],
+    };
+}
+
+/**
+ * Bacarıqlar SEÇİLMİŞ elementlərdən sayılır, bütün bazadan yox.
+ *
+ * ⚠️ BU, ÖLÇÜLMÜŞ BİR SƏHVİN DÜZƏLİŞİDİR. Əvvəl sayğac qlobal idi
+ * (`getSkillMatrix`) və nəticə belə çıxırdı:
+ *
+ *     Algorithms · Data Structures · Olympiad · UFAZ · Math ·
+ *     Competitive Programming · C++ · Graphs … · Flutter (16-cı)
+ *
+ * Səbəb aydındır: bazadakı 37 elementin 27-si akademikdir, yəni qlobal sayğac
+ * yarış və universitet teqlərinə baxır. Backend vəzifəsinə göndərilən CV-də
+ * isə birinci sətir "Olympiad" olmamalıdır.
+ *
+ * İndi sayğac yalnız CV-yə DAXİL EDİLƏN elementlərə baxır — yəni seçim
+ * dəyişəndə bacarıq siyahısı da özü-özünə uyğunlaşır.
+ */
+function skillsFrom(selected: SiteItem[], limit: number): string[] {
+    const counts = new Map<string, { name: string; n: number }>();
+
+    for (const item of selected) {
+        for (const tag of item.tags) {
+            const cur = counts.get(tag.id) ?? { name: tag.name, n: 0 };
+            cur.n += 1;
+            counts.set(tag.id, cur);
+        }
+    }
+
+    return [...counts.values()]
+        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+        .slice(0, Math.max(0, limit))
+        .map((t) => t.name);
+}
+
+// ---------------------------------------------------------------------------
+// baza
+// ---------------------------------------------------------------------------
+
+const VERSION_COLUMNS = `
+    id, label, lang, options, snapshot, pdf_path, is_active,
+    to_char(created_at, 'YYYY-MM-DD HH24:MI') AS created_at
+`;
+
+function toVersion(row: Record<string, unknown>): CvVersion {
+    return {
+        id: Number(row.id),
+        label: String(row.label),
+        lang: row.lang === 'az' ? 'az' : 'en',
+        options: { ...DEFAULT_OPTIONS, ...(row.options as Partial<CvOptions>) },
+        snapshot: row.snapshot as CvSnapshot,
+        pdf_path: (row.pdf_path as string | null) ?? null,
+        is_active: Boolean(row.is_active),
+        created_at: String(row.created_at),
+    };
+}
+
+export async function listCvVersions(): Promise<CvVersion[]> {
+    const rows = await query<Record<string, unknown>>(`
+        SELECT ${VERSION_COLUMNS} FROM cv_versions
+        ORDER BY lang, is_active DESC, created_at DESC
+    `);
+    return rows.map(toVersion);
+}
+
+export async function getCvVersion(id: number): Promise<CvVersion | null> {
+    const rows = await query<Record<string, unknown>>(
+        `SELECT ${VERSION_COLUMNS} FROM cv_versions WHERE id = $1`, [id],
+    );
+    return rows[0] ? toVersion(rows[0]) : null;
+}
+
+/** Saytın göstərdiyi versiya. Aktiv yoxdursa `null` — sayt o dili gizlədir. */
+export async function getActiveCvVersion(lang: Lang): Promise<CvVersion | null> {
+    const rows = await query<Record<string, unknown>>(
+        `SELECT ${VERSION_COLUMNS} FROM cv_versions WHERE lang = $1 AND is_active`, [lang],
+    );
+    return rows[0] ? toVersion(rows[0]) : null;
+}
+
+export async function insertCvVersion(input: {
+    label: string;
+    lang: Lang;
+    options: CvOptions;
+    snapshot: CvSnapshot;
+}): Promise<number> {
+    const rows = await query<{ id: string }>(`
+        INSERT INTO cv_versions (label, lang, options, snapshot)
+        VALUES ($1, $2, $3, $4)
+        RETURNING id
+    `, [input.label, input.lang, JSON.stringify(input.options), JSON.stringify(input.snapshot)]);
+
+    return Number(rows[0].id);
+}
+
+/**
+ * Bir versiyanı aktiv edir.
+ *
+ * İKİ UPDATE BİR TRANZAKSİYADADIR və bu şərtdir: `cv_versions` üzərində
+ * "hər dildə bir aktiv" qismi unikal indeksi var. Əvvəlcə köhnəsi söndürülür,
+ * sonra yenisi yandırılır — tərsi indeksi pozar və ikinci UPDATE düşər.
+ */
+export async function activateCvVersion(id: number): Promise<void> {
+    await transaction(async (q) => {
+        const rows = await q<{ lang: string }>('SELECT lang FROM cv_versions WHERE id = $1', [id]);
+        const lang = rows[0]?.lang;
+        if (!lang) return;
+
+        await q('UPDATE cv_versions SET is_active = false WHERE lang = $1 AND is_active', [lang]);
+        await q('UPDATE cv_versions SET is_active = true WHERE id = $1', [id]);
+    });
+}
+
+export async function deactivateCvVersion(id: number): Promise<void> {
+    await query('UPDATE cv_versions SET is_active = false WHERE id = $1', [id]);
+}
+
+export async function deleteCvVersion(id: number): Promise<void> {
+    await query('DELETE FROM cv_versions WHERE id = $1', [id]);
+}
+
+export async function setCvPdfPath(id: number, pdfPath: string | null): Promise<void> {
+    await query('UPDATE cv_versions SET pdf_path = $2 WHERE id = $1', [id, pdfPath]);
+}

@@ -2,6 +2,7 @@ import Link from 'next/link';
 
 import ItemCard from '@/components/site/ItemCard';
 import SectionHead from '@/components/site/SectionHead';
+import { getActiveCvVersion } from '@/lib/cv-data';
 import { getTranslator } from '@/lib/lang';
 import { getSettings } from '@/lib/portfolio-data';
 import { cardText, detailString, formatDate, getCredentials, getHomeData } from '@/lib/site-data';
@@ -27,11 +28,13 @@ import { readSettings } from '@/lib/site-settings';
 // yeri filtrlənən arxivdir (`/academic`).
 
 export default async function HomePage() {
-    const [{ lang, t }, home, credentials, rawSettings] = await Promise.all([
+    const [{ lang, t }, home, credentials, rawSettings, cvEn, cvAz] = await Promise.all([
         getTranslator(),
         getHomeData(),
         getCredentials(),
         getSettings(),
+        getActiveCvVersion('en'),
+        getActiveCvVersion('az'),
     ]);
 
     const settings = readSettings(rawSettings);
@@ -50,10 +53,39 @@ export default async function HomePage() {
         { value: home.counts.skills,     label: t('stats.skills') },
     ];
 
-    const cvFiles = [
-        { lang: 'EN', file: settings.cv.en },
-        { lang: 'AZ', file: settings.cv.az },
-    ].filter((c): c is { lang: string; file: string } => Boolean(c.file));
+    // CV üç mənbədən gələ bilər və sıra vacibdir:
+    //
+    //   1. paneldə AKTİV edilmiş versiya  -> `/cv/<dil>` (HTML, çap oluna bilir)
+    //   2. həmin versiyaya bağlanmış PDF  -> birbaşa yükləmə
+    //   3. heç biri yoxdursa, `settings.cv`-dəki köhnə fayl adları
+    //
+    // Üçüncü pillə GERİ UYĞUNLUQ üçündür: versiya sistemi yeni gəldi, o vaxta
+    // qədər saytda `public/cv/*.pdf` faylları göstərilirdi və onlar bir gün
+    // birdən yox olmamalıdır.
+    const cvLinks = [
+        cvEn && {
+            code: 'EN',
+            label: cvEn.label,
+            view: '/cv/en',
+            download: cvEn.pdf_path ? encodeURI(`/${cvEn.pdf_path}`) : null,
+        },
+        cvAz && {
+            code: 'AZ',
+            label: cvAz.label,
+            view: '/cv/az',
+            download: cvAz.pdf_path ? encodeURI(`/${cvAz.pdf_path}`) : null,
+        },
+    ].filter((v): v is { code: string; label: string; view: string; download: string | null } => Boolean(v));
+
+    const legacyCv = [
+        { code: 'EN', file: settings.cv.en },
+        { code: 'AZ', file: settings.cv.az },
+    ].filter((c): c is { code: string; file: string } => Boolean(c.file));
+
+    /** Girişdəki "CV yüklə" düyməsinin hədəfi. */
+    const primaryCv =
+        cvLinks[0]?.download ?? cvLinks[0]?.view
+        ?? (legacyCv[0] ? encodeURI(`/cv/${legacyCv[0].file}`) : null);
 
     return (
         <>
@@ -85,12 +117,8 @@ export default async function HomePage() {
                         <Link href="/projects" className="btn btn-primary">
                             {t('hero.cta_work')}
                         </Link>
-                        {cvFiles[0] && (
-                            <a
-                                href={encodeURI(`/cv/${cvFiles[0].file}`)}
-                                download
-                                className="btn"
-                            >
+                        {primaryCv && (
+                            <a href={primaryCv} className="btn">
                                 {t('hero.cta_cv')}
                             </a>
                         )}
@@ -247,13 +275,34 @@ export default async function HomePage() {
             <section id="cv" className="rule-top wrap py-16 sm:py-20">
                 <SectionHead eyebrow="05" title={t('cv.title')} lede={t('cv.lede')} />
 
-                {cvFiles.length > 0 ? (
+                {cvLinks.length > 0 ? (
                     <div className="grid gap-4 sm:grid-cols-2">
-                        {cvFiles.map((cv) => (
-                            <div key={cv.lang} className="card flex items-center justify-between gap-4 p-5">
-                                <div>
-                                    <p className="meta">{cv.lang}</p>
-                                    <p className="mt-1 text-sm text-ink">{cv.file}</p>
+                        {cvLinks.map((cv) => (
+                            <div key={cv.code} className="card flex items-center justify-between gap-4 p-5">
+                                <div className="min-w-0">
+                                    <p className="meta">{cv.code}</p>
+                                    <p className="mt-1 truncate text-sm text-ink">{cv.label}</p>
+                                </div>
+                                <div className="flex shrink-0 gap-2">
+                                    <a href={cv.view} target="_blank" className="btn">
+                                        {t('cv.view')}
+                                    </a>
+                                    {cv.download && (
+                                        <a href={cv.download} download className="btn btn-primary">
+                                            {t('cv.download')}
+                                        </a>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : legacyCv.length > 0 ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {legacyCv.map((cv) => (
+                            <div key={cv.code} className="card flex items-center justify-between gap-4 p-5">
+                                <div className="min-w-0">
+                                    <p className="meta">{cv.code}</p>
+                                    <p className="mt-1 truncate text-sm text-ink">{cv.file}</p>
                                 </div>
                                 <div className="flex shrink-0 gap-2">
                                     <a href={encodeURI(`/cv/${cv.file}`)} target="_blank" className="btn">
