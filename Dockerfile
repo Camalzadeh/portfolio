@@ -64,18 +64,27 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
-# Miqrasiya runner-i və SQL faylları. Bunlar tətbiqin özünə lazım deyil —
-# deploy sırasında `docker compose run --rm web npm run db:migrate` ilə
-# işlədilir (bax stack.env → DEPLOY_MIGRATE). `pg` modulu standalone-un
-# node_modules-undadır, ona görə əlavə asılılıq gətirmir.
 # PDF generasiyasının şriftləri. `standalone` izləməsi bunları GÖTÜRMÜR:
 # Next yalnız `import` edilən modulları izləyir, `readFile` ilə açılan faylı
 # yox. Bu sətir silinsə, `/cv/download/<id>/pdf` produksiyada ENOENT verər və
 # inkişaf mühitində işləməyə davam edər — yəni səhv yalnız canlıda görünər.
 COPY --from=build /app/src/fonts ./src/fonts
 
+# Miqrasiya runner-i və SQL faylları. Bunlar tətbiqin özünə lazım deyil —
+# deploy sırasında `docker compose run --rm web npm run db:migrate` ilə
+# işlədilir (bax stack.env → DEPLOY_MIGRATE). `pg` modulu standalone-un
+# node_modules-undadır, ona görə əlavə asılılıq gətirmir.
 COPY --from=build /app/db ./db
 COPY --from=build /app/scripts/migrate.mjs ./scripts/migrate.mjs
+
+# CV arxivinin idxalı. Miqrasiyadan FƏRQLİ OLARAQ deploy zamanı ÖZÜ İŞLƏMİR —
+# o, məzmun idxalıdır və məzmun avtomatik dəyişdirilməməlidir (`db:import`
+# də eyni səbəbdən əldədir). Hostda bir dəfə, sahibin əli ilə işlədilir:
+#
+#   docker compose -f /srv/stacks/portfolio/docker-compose.yml #       run --rm web node scripts/import-cvs.mjs --dry-run
+#
+# Manifest (`db/cv-archive.json`) onsuz da yuxarıdakı `db` sətri ilə gəlir.
+COPY --from=build /app/scripts/import-cvs.mjs ./scripts/import-cvs.mjs
 
 # İKİ yazıla bilən yol lazımdır və hər ikisi ölçülmüş səhvdən sonra buradadır.
 #

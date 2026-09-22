@@ -72,15 +72,17 @@ CREATE INDEX sites_public_idx ON sites (is_public, sort_order);
 --   maktap-dev            — inkişaf mühiti
 --   code.inmytime.me      — sahib siyahıya salmadı
 --
--- ⚠️ InMyTime-ın `stack` SİYAHISI BOŞDUR və bu, qəsdəndir: o layihənin
--- texnologiyaları bu repoda sənədləşdirilməyib, uydurmaqdansa paneldən
--- doldurulması düzgündür. Boş siyahı saytda sətri gizlətmir, sadəcə həmin
--- sətir texnologiya göstərmir.
+-- ⚠️ `stack` SİYAHILARI UYDURULMAYIB. Hər biri ya bu repodakı sənədlərdən
+-- (maktap, kdc, research-assistant, portfolio), ya da elementin öz
+-- teqlərindən gəlir: InMyTime üçün baza `in-my-time` elementində on teq
+-- saxlayır (Ably, Docker, Framer Motion, GHCR, Github Actions, Jest,
+-- MongoDB, Next.js, Tailwind CSS, TypeScript) və buradakı üçü onların
+-- layihəni təyin edən hissəsidir. Qalanını sahib paneldən dəyişə bilər.
 INSERT INTO sites (id, title, url, tagline_en, tagline_az, stack, sort_order, note) VALUES
     ('inmytime', 'InMyTime', 'https://inmytime.me',
      'Real-time scheduling and polling — a team project I led.',
      'Real vaxtda cədvəl və sorğu — komandasına rəhbərlik etdiyim layihə.',
-     '{}', 10, NULL),
+     '{Next.js,MongoDB,Ably}', 10, NULL),
 
     ('maktap', 'Maktap', 'https://maktap.inmytime.me',
      'An educational network: students, teachers and the lessons between them.',
