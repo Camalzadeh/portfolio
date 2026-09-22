@@ -65,7 +65,7 @@ src/
     ├── auth.ts             # password hashing and the session cookie
     ├── media-store.ts      # uploaded files on disk
     ├── sites-data.ts       # the `/sites` list
-    ├── cv-pdf.ts           # CV -> PDF (pdf-lib, no layout engine)
+    ├── cv-fit.ts           # how many pages, estimated (no font metrics)
     ├── cv-docx.ts          # CV -> Word
     └── text-case.ts        # uppercase that knows about `i` -> `İ`
 src/fonts/          # Inter, subset — embedded in generated PDFs
@@ -92,7 +92,8 @@ with the component that called it.
 small memory budget, and a query engine binary is a large fraction of that budget.
 
 **Four runtime dependencies**, and three of them arrived together on 2026-09-22 when generated
-CVs had to exist as files: `pg`, then `pdf-lib` + `@pdf-lib/fontkit` (PDF) and `docx` (Word).
+CVs had to exist as files: `pg`, and `docx` (Word). The PDF side was removed again on
+2026-09-23 — the browser prints it.
 All four are plain JavaScript — no native module, no wasm, nothing that has to be compiled for
 the image's architecture. The reasoning, including what was turned down, is under [CV](#cv).
 
@@ -347,32 +348,36 @@ otherwise "the CV I sent you" and "the CV at that link" stop being the same docu
 notices. The price is that a version goes stale; making a fresh one is a button, and the old one
 stays.
 
-**The server now produces both the PDF and the Word file** — `/cv/download/<id>/pdf` and
-`/cv/download/<id>/docx`, rendered from the frozen snapshot on request, stored nowhere.
+**The browser produces the PDF; the server produces the Word file.**
+`/cv/<id>` is the document itself — a print-styled page with a *Print as PDF* button — and
+`/cv/download/<id>/docx` renders Word from the frozen snapshot on request, stored nowhere.
+`/cv/download/<id>/pdf` still answers, and redirects to the print page, so older links keep
+working.
 
-This reverses the decision written at the top of `0004_cv.sql`, and the reason is worth keeping.
-That decision was "the owner prints the HTML page and uploads the result", which costs two manual
-steps per generated CV; the step that gets forgotten leaves a half-published CV on the site. The
-requirement changed on 2026-09-22 to "every generated CV must exist in both formats", and a
-manual step cannot satisfy it.
+This is the third position on the same question, and all three are worth keeping:
 
-The rejected options are still rejected for the same reasons: Puppeteer adds 300 MB to the image
-and ~200 MB at render time against a 192 MB ceiling, and `@react-pdf/renderer` brings a wasm
-layout engine. What was taken instead is **`pdf-lib`** — plain JavaScript, no native module, no
-wasm — and **`docx`**, which writes the Word file directly. Neither has a layout engine, so line
-breaking and page breaks are written out by hand in `src/lib/cv-pdf.ts`. A CV is a heading, a
-row and a bullet; that price is payable.
+| When | PDF made by | Why it changed |
+|---|---|---|
+| `0004_cv.sql` | the owner, printing the page and uploading the result | two manual steps per CV; the forgotten step left a half-published CV |
+| 2026-09-22 | the server, `pdf-lib` | "every generated CV must exist in both formats" cannot be met by a manual step |
+| **2026-09-23** | the browser, again — but with the button on the page | the owner's call: *"keç brauzerə, çap düyməsinə, DOCX qalsın"* |
 
-⚠️ **The PDF embeds a font, and it has to.** The standard PDF fonts are WinAnsi-encoded and do
-not contain `ə`, `ğ`, `ı` or `ş` — an Azerbaijani CV would come out with holes in it. `src/fonts/`
-holds Inter subset to the characters this site can produce (~65 KB per weight, down from 410 KB;
-`scripts/fonts.py` rebuilds them and refuses to run if a letter is missing from the source). A
-character outside that subset renders blank rather than failing, which is the one thing to
-remember before putting Cyrillic or Greek in a CV.
+What the third move actually buys, beyond the owner's preference: the document had **two
+definitions** — this CSS and the hand-written `pdf-lib` layout — and they could drift apart
+without anything failing. Now `src/app/cv/cv.css` is the only definition. The image also loses
+`pdf-lib`, `@pdf-lib/fontkit` and 130 KB of subset font.
 
-⚠️ **The font path is built from `process.cwd()`, so nothing guarantees the tracer keeps it.**
-Measured on 2026-09-22 it does: `.next/standalone/src/fonts/` exists after a build, and so does
-`/app/src/fonts` in the image pulled from GHCR — `@vercel/nft` resolves the expression and takes
+What it costs, stated plainly: **the server can no longer count pages.** `cv-pdf.ts` measured;
+nothing measures now. See [Compact and full](#compact-and-full).
+
+Puppeteer is still rejected for the same reason as before — 300 MB in the image and ~200 MB at
+render time against a 192 MB ceiling. `docx` stays, because a browser cannot write a .docx.
+
+⚠️ **The font subset went with it.** `src/fonts/` and `scripts/fonts.py` are deleted. They
+existed because the standard PDF fonts are WinAnsi-encoded and have no `ə`, `ğ`, `ı`, `ş`, so a
+`pdf-lib` document needed Inter embedded. The browser has no such problem: it uses the same
+webfont the site already loads. If a server-side PDF ever comes back, this trap comes back
+with it.
 the directory. That is a heuristic, not a contract, so the Dockerfile still copies the directory
 explicitly. If the heuristic ever changes, PDFs fail with ENOENT **in production only** and
 development keeps working, which is the worst shape a failure can have.
@@ -454,32 +459,58 @@ Every generated version carries a **mode** (`options.mode`), chosen when it is c
 | `compact` | fits the document onto **one page** — font sizes, leading and spacing shrink together until it fits |
 | `full` | fixed size; however much there is, that is how many pages |
 
-`compact` works by measuring, not guessing. `cv-pdf.ts` lays the document out at each of six
-scales (1.00 … 0.78) in a **dry run** — `Flow` draws nothing and only counts pages — and takes the
-largest scale that produces a single page. Fonts are embedded once, so the whole search costs a
-few milliseconds.
+⚠️ **`compact` no longer measures — it estimates, and the human closes the loop.**
 
-⚠️ **Nothing is ever dropped to make it fit.** If the smallest scale still overflows, the document
-is returned at two pages and `/admin/cv/<id>` says so in words. Silently cutting entries would lose
-content where the owner cannot see it.
+The old engine laid the document out at six scales in a dry run and took the largest that
+produced one page. That engine is gone with the server PDF. Two things replaced it:
 
-The floor of 0.78 is measured, not chosen. It was 0.70, with a comment claiming anything lower
-would fall under 6 pt — then the output was checked and 0.70 *itself* produced 5.95 pt body text.
-6.63 pt body / 6.24 pt meta is the smallest that still prints legibly.
+1. `src/lib/cv-fit.ts` — the same arithmetic without font metrics, using an average glyph
+   width. It was calibrated against the deleted engine's answers before deletion
+   (`scripts/fixtures/cv-fit-known-answers.json`, 16 cases): `node scripts/cv-fit-check.mjs`
+   reports **16/16**. That proves less than it looks — all eight cases are built from one CV's
+   entries — and it models the *pdf-lib* layout, not the browser's.
+2. A **size control on the print page** (`−` / `+`, and `?scale=` in the URL). The browser's
+   print preview shows the real page count, so the person adjusting it can see the answer the
+   server cannot compute.
 
-⚠️ **Word cannot be promised one page.** Word paginates the document when it opens it; the server
-never sees the result. `cv-docx.ts` takes the scale the PDF search found and shrinks by the same
-ratio, which lands in the same place in practice — but the font differs (Calibri, not Inter), so
-line breaks fall slightly differently. The panel says "shrunk by the same ratio", not "fits".
+Measured on 2026-09-23 with headless Edge (`--print-to-pdf`, A4, the owner's real CV, pages
+counted with PyMuPDF):
+
+| scale | pages | smallest text |
+|---|---|---|
+| 1.00 | 2 | 7.82 pt |
+| 0.90 | 2 | 7.05 pt |
+| 0.85 | 2 | 6.65 pt |
+| **0.80** | **1** | 6.26 pt |
+| 0.78 | 1 | 6.11 pt |
+
+So the old engine's answer for this CV — 0.95, one page — gives **two** pages in a browser.
+Handing a dead layout's number to a live one would have been inventing precision.
+
+⚠️ **That table is what `cv.css` looks like *after* it was tightened.** With the original
+spacing the fit point was 0.75, where the smallest text is 5.87 pt — under the 6 pt floor the
+old engine deliberately refused to cross. `line-height` went 1.45 → 1.32 (the old engine's
+leading) and the section/entry margins narrowed, which moved the fit point up to 0.80 and the
+text to 6.26 pt. The page was styled like a web page; it is a document.
+
+`printScaleFor()` turns the estimate into that starting point (`× 0.84`, from the table above).
+It is a starting point, not a promise, and the page says so.
+
+⚠️ **Nothing is ever dropped to make it fit.** Sizes shrink; entries do not disappear. Silently
+cutting content where the owner cannot see it would be worse than a second page.
+
+⚠️ **Word still cannot be promised one page** — Word paginates when it opens the file and the
+server never sees the result. `cv-docx.ts` shrinks by the ratio `cv-fit.ts` estimates. The panel
+says "shrunk by the same ratio", not "fits".
 
 `?mode=compact` or `?mode=full` on the download URL overrides the stored mode. It changes
 **layout only** — the snapshot stays frozen, so the words are identical — which is how the panel
 offers both without regenerating the version.
 
-⚠️ `public/cv/` and the `/cv/[lang]` route share an address space. Next serves the static file
+⚠️ `public/cv/` and the `/cv/[ref]` route share an address space. Next serves the static file
 first, so `/cv/humbat-jamalov-backend.pdf` is a file and `/cv/en` is a page. Dropping a file named
 `en.pdf` in there would hide the page. `/cv` itself is a page and lives in the `(site)` group, so
-it carries the site chrome; `/cv/[lang]` deliberately does not, because it is a document meant for
+it carries the site chrome; `/cv/[ref]` deliberately does not, because it is a document meant for
 printing.
 
 ## Live sites
@@ -634,3 +665,83 @@ The checksum is taken over text with line endings normalised, and `.gitattribute
 `*.sql` to LF. Without both, the same commit hashes differently on a Windows checkout than on
 Linux, and the runner refuses a migration nobody edited — which is exactly what happened
 once.
+
+## The 2026-09-23 content pass
+
+Six things the owner asked for in one round. The code half is above; this is what happened to
+the **data**, and what is still open.
+
+### Admin URLs are gone from `/sites`, twice over
+
+The 0007 seed carried two: `maktap` `/admin/` and `portfolio` `/admin`. `0008_data_cleanup.sql`
+deletes them, and `isAdminPath()` in `src/lib/sites-data.ts` filters them **at read time** as
+well. Deleting is a one-off; the route map is edited from the panel, so tomorrow's new site
+would bring its own `/admin` and nothing would object.
+
+⚠️ **This is not a security measure and must not be read as one.** `/admin` is not a secret and
+hiding it protects nothing — the password does. This is only about not drawing the service door
+on the map you hand to visitors. The panel still shows every route, because the owner needs the
+whole map.
+
+### 45 uncategorised tags → 0
+
+`scripts/import-json.mjs --create-missing-tags` creates any tag an item references but
+`public/tags/about.json` never defined, and puts it in `uncategorized`. That had accumulated 45
+rows — and eleven of them were a **second spelling of a tag that already existed**:
+
+    tag                      items    duplicate of
+    algorithms                 13     algorithm (0 items)
+    graphs                      7     graph (0)
+    dynamic-programming         6     dp (0)
+    tailwind-css                2     tailwind (0)
+    mongodb / nextjs / …        1     mongo / next-js / …
+
+Note which side held the items. The site was showing an empty "Algorithm" tag next to a
+13-item "Algorithms" one. `0008` keeps whichever id is actually used unless the unused one is
+better written (`worldskills` → `world-skills`), moves references with `ON CONFLICT DO NOTHING`,
+and deletes the loser. Measured after: **0 uncategorised, 304 item–tag links unchanged, no item
+left tagless.**
+
+Names were fixed in the same pass, and this is not cosmetics: they are generated from the id at
+import (`tailwind-css` → "Tailwind Css"), and they appear in the **Skills line of a generated
+CV**. "Mongodb · Aes · Github" is what a hiring manager reads as carelessness.
+
+⚠️ **A CV generated before this pass still shows the old names**, because its snapshot is
+frozen — that is the whole point of a snapshot. Regenerate to pick them up.
+
+Two category names were wrong too: `academic` was called "Academic Institutions" while holding
+subjects (cryptography, geometry, number theory); the institutions are in `organizations`.
+
+### Items
+
+Titles that named the platform instead of the achievement were rewritten — "Oracle",
+"Coursera", "Turkcell", "Testdome" — plus one typo (`HackerRank Certiffications`) and one
+import artefact (`Udemy: Udemy`). Seventeen `""` values were removed from `details`: an empty
+string is not "absent", it is "present and blank", and every template then has to know the
+difference.
+
+⚠️ **Four items have no month** (`codestar`, `math-competition-bhos`, `extracker`,
+`shhyrinth`). Left alone deliberately — the month is not recorded anywhere, and inventing one
+would put a fact on the site that nobody can check. The schema allows year-only for exactly
+this reason.
+
+### Six projects from GitHub
+
+`0009_github_projects.sql` adds AZira (on-device pest recognition), C++ Pro Builder (a
+published VS Code extension), MSSS (a hardened static portal), an Odoo 19 module, **this site**
+and a CLI latency benchmark. Every field comes from the repository — README, topics, licence,
+creation date. Forks and the "Java Lessons, task N" coursework series were left out.
+
+The site was not in its own project list, which is the kind of omission you only see from
+outside.
+
+### Still open
+
+* **`item_translations` is never read by the site.** `src/lib/site-data.ts` selects
+  `items.title` and `items.description` and nothing else, so switching to Azerbaijani cannot
+  change an item's text no matter what the table holds. The panel writes the table and search
+  reads it; the display layer does not. This is a **wiring gap, not a content gap** — the
+  earlier note that "there are no Azerbaijani rows" described a symptom one level down.
+* The four missing months above.
+* `AZira_mobile`'s README says personal/educational use while its GitHub licence field says
+  MIT. One of the two is wrong, in that repository.

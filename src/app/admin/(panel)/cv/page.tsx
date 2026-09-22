@@ -6,7 +6,7 @@ import { getCredentials, getExperience, getProjects, type SiteItem } from '@/lib
 
 import { readArchiveManifest } from '@/lib/cv-import';
 
-import { createCvVersionAction, importCvArchiveAction } from './actions';
+import { bulkCvPublicAction, createCvVersionAction, importCvArchiveAction } from './actions';
 
 // CV versiyaları.
 //
@@ -17,9 +17,12 @@ import { createCvVersionAction, importCvArchiveAction } from './actions';
 // Bu səhifə birinci və ikinci hissədir: seçim + generasiya. Üçüncüsü (hansının
 // saytda görünməsi) versiyanın öz səhifəsindədir.
 //
-// ⚠️ 0004-DƏKİ ŞƏRH KÖHNƏLİB. Orada "PDF-i server yaratmır" yazılmışdı;
-// 2026-09-22-dən yaradır (`cv-pdf.ts`, `cv-docx.ts`) və hər versiyanın hər iki
-// forması var. Səbəb və rədd edilən variantlar `cv-pdf.ts`-in başındadır.
+// ⚠️ PDF-İ YENƏ SERVER YARATMIR — VƏ BU, DAİRƏNİN TAMAMLANMASIDIR.
+//
+// `0004_cv.sql` "PDF-i server yaratmır" yazmışdı; 2026-09-22-də qərar geri
+// çevrildi və `cv-pdf.ts` yazıldı; 2026-09-23-də sahib «keç brauzerə, çap
+// düyməsinə» dedi və həmin fayl silindi. İndi PDF `/cv/<id>` səhifəsinin
+// Ctrl+P çapıdır, DOCX isə serverdə qalır (brauzer .docx yarada bilmir).
 
 const TYPE_LABELS: Record<string, string> = {
     experience: 'Təcrübə',
@@ -105,10 +108,16 @@ export default async function CvPage({
                 {versions.length === 0 ? (
                     <p className="adm-empty">Hələ versiya yoxdur. Aşağıdan birincisini yarat.</p>
                 ) : (
+                    // Siyahı bir FORMADIR: solda qutular, altda iki düymə.
+                    // Səbəb `cv-data.ts`-dəki `setCvPublicMany` şərhindədir —
+                    // idxaldan sonra 16 CV gizli qalır və onları tək-tək açmaq
+                    // 16 səhifə gəzmək demək idi.
+                    <form action={bulkCvPublicAction}>
                     <div className="adm-table-wrap">
                         <table className="adm-table">
                             <thead>
                                 <tr>
+                                    <th className="w-8"><span className="sr-only">Seç</span></th>
                                     <th>Ad</th>
                                     <th className="w-16">Dil</th>
                                     <th className="w-24">Növ</th>
@@ -120,6 +129,12 @@ export default async function CvPage({
                             <tbody>
                                 {versions.map((v) => (
                                     <tr key={v.id}>
+                                        <td>
+                                            <input
+                                                type="checkbox" name="ids" value={v.id}
+                                                aria-label={`${v.label} seç`}
+                                            />
+                                        </td>
                                         <td>
                                             <Link
                                                 href={`/admin/cv/${v.id}`}
@@ -152,6 +167,22 @@ export default async function CvPage({
                             </tbody>
                         </table>
                     </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <button type="submit" name="value" value="1"
+                                className="adm-btn adm-btn-sm adm-btn-primary">
+                            Seçilənləri arxivdə göstər
+                        </button>
+                        <button type="submit" name="value" value="0" className="adm-btn adm-btn-sm">
+                            Seçilənləri arxivdən çıxar
+                        </button>
+                        <span className="adm-hint">
+                            «Arxiv» = <code className="adm-code">/cv</code> səhifəsi.
+                            «Əsas» ayrı seçimdir və hər dildə yalnız bir ola bilər —
+                            onu versiyanın öz səhifəsindən seçirsən.
+                        </span>
+                    </div>
+                    </form>
                 )}
             </section>
 
@@ -295,6 +326,26 @@ export default async function CvPage({
                                 Ən çox işlənənlərdən sayılır. CV bir səhifə olmalıdır.
                             </span>
                         </div>
+                    </div>
+
+                    <div className="adm-card space-y-2">
+                        <label className="flex items-start gap-2 text-sm">
+                            {/* Qeyd: `value="off"` yalnız qutu SÖNDÜRÜLƏNDƏ
+                                göndərilir (gizli input ilə), çünki işarəsiz
+                                checkbox forma ilə ümumiyyətlə getmir. */}
+                            <input type="hidden" name="publish" value="off" />
+                            <input type="checkbox" name="publish" value="on" defaultChecked className="mt-1" />
+                            <span>
+                                <span className="block font-medium text-ink">
+                                    Yaradan kimi arxivdə görünsün
+                                </span>
+                                <span className="block text-xs text-ink-muted">
+                                    <code className="adm-code">/cv</code> səhifəsinə dərhal düşür.
+                                    Söndürsən, versiya yaranır, amma yalnız sən görürsən —
+                                    qaralama üçün.
+                                </span>
+                            </span>
+                        </label>
                     </div>
 
                     <button type="submit" className="adm-btn adm-btn-primary">Yarat</button>

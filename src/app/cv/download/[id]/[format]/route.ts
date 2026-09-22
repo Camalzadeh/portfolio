@@ -9,33 +9,52 @@ import { LANGS, normaliseLang } from '@/lib/lang-shared';
 
 // CV-nin yüklənən variantları:
 //
-//   /cv/download/en/pdf     -> ingiliscə AKTİV CV, PDF
-//   /cv/download/az/docx    -> azərbaycanca AKTİV CV, Word
-//   /cv/download/12/pdf     -> konkret versiya (arxivdəki sətirlər üçün)
+//   /cv/download/en/docx    -> ingiliscə AKTİV CV, Word
+//   /cv/download/12/pdf     -> konkret versiya, PDF
 //
 // `[id]` həm dil kodu, həm də versiya nömrəsi ola bilər. İki ayrı route
 // yazmaq olardı, amma onda hər dəyişiklik iki yerdə edilməli olardı və
 // arxivdəki düymə ilə ana səhifədəki düymə eyni koddan keçməzdi.
 //
 // ---------------------------------------------------------------------------
-// HAZIR FAYLLAR YENİDƏN YARADILMIR
+// ⚠️ 2026-09-23 — PDF ARTIQ BURADA YARANMIR
 // ---------------------------------------------------------------------------
 //
-// `kind = 'file'` olan sətirlər sahibin öz yazdığı CV-lərdir (`public/cv/`).
-// Onların məzmunu bazada YOXDUR, ona görə generasiya mümkün deyil — sorğu
-// faylın özünə yönləndirilir. Fayl Caddy-dən gəlir, Node-dan yox.
+// Server PDF mühərriki (`src/lib/cv-pdf.ts`) silindi; PDF-i brauzerin çapı
+// yaradır. Ona görə bu route PDF üçün üç işdən birini görür:
 //
-// Zəruri olmayan yönləndirmə deyil: arxiv səhifəsi hər iki növ üçün EYNİ
-// ünvanı verir, yəni səhifə "bu sətir hansı növdür" sualını verməli deyil.
+//   1. saxlanılmış fayl varsa (sahibin yüklədiyi, və ya arxivdəki hazır CV)
+//      -> həmin fayla yönləndirir
+//   2. generasiya edilmiş versiyadırsa -> ÇAP SƏHİFƏSİNƏ yönləndirir
+//      (`/cv/<id>`), çünki PDF orada, Ctrl+P ilə yaranır
+//   3. heç biri deyilsə -> 404
+//
+// DOCX olduğu kimi qalır: brauzer .docx yarada bilmir, ona görə onu hələ də
+// server qurur (`cv-docx.ts`).
+//
+// ---------------------------------------------------------------------------
+// ⚠️ YÖNLƏNDİRMƏ NİSBİDİR — ÖLÇÜLMÜŞ QÜSUR (2026-09-23)
+// ---------------------------------------------------------------------------
+//
+// Əvvəl belə yazılmışdı: `NextResponse.redirect(new URL(..., request.url))`.
+// `request.url` konteynerin İÇİNDƏKİ ünvandan qurulur, ona görə canlı saytda
+// `Location` başlığı belə çıxırdı:
+//
+//     https://0.0.0.0:3000/cv/humbat-jamalov-compact-elachi.pdf
+//
+// Brauzer ora çıxa bilmir. Nəticəsi: ana səhifədəki «CV» düyməsi və arxivdəki
+// hər hazır CV ÖLÜ idi — fayl isə öz ünvanında (`/cv/<ad>.pdf`, 200, 183 KB)
+// yerində dururdu. Ölçüldü: `curl -I https://jamalzadeh.inmytime.me/cv/download/2/pdf`.
+//
+// İndi `Location` nisbi verilir (`/cv/...`). RFC 7231-dən bəri nisbi
+// `Location` qanunidir və brauzer onu sorğunun HƏQİQİ ünvanına görə həll edir
+// — yəni proxy arxasında da doğru domen çıxır.
 
 export const dynamic = 'force-dynamic';
 
 type Format = 'pdf' | 'docx';
 
-const CONTENT_TYPE: Record<Format, string> = {
-    pdf: 'application/pdf',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-};
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 /** `Kompakt — Elachi` -> `kompakt-elachi`. Fayl adı ASCII qalmalıdır. */
 function slug(value: string): string {
@@ -49,6 +68,15 @@ function slug(value: string): string {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         || 'cv';
+}
+
+/** Nisbi `Location` ilə yönləndirmə — səbəb faylın başındadır. */
+function redirectTo(location: string): NextResponse {
+    return new NextResponse(null, {
+        // 302: hədəf paneldən dəyişdirilə bilər, yəni bu yönləndirmə daimi deyil.
+        status: 302,
+        headers: { Location: location },
+    });
 }
 
 async function resolveVersion(id: string): Promise<CvVersion | null> {
@@ -72,12 +100,14 @@ async function resolveVersion(id: string): Promise<CvVersion | null> {
     //
     // Əvvəl istisna yox idi və nəticəsi bu oldu: paneldə yeni versiya
     // yaradılan kimi onun «PDF ↓» və «Word ↓» düymələri 404 verirdi, çünki
-    // təzə versiya nə `is_active`, nə də `is_public` olur. Sahibin sözü:
+    // təzə versiya nə `is_active`, nə də `is_public` olurdu. Sahibin sözü:
     // «pdf kimi bax basiram olmur docx kimide olmur nedense».
     //
+    // (2026-09-23-dən təzə versiya ARTIQ arxivdə görünən yaradılır, yəni bu
+    // hal nadirləşdi — amma yoxlama qalır: sahib onu paneldən söndürə bilər.)
+    //
     // Yoxlama ZİYARƏTÇİ üçündür, sahib üçün yox. Sessiyası olan adam onsuz da
-    // `/admin/cv/<id>` səhifəsində həmin versiyanın bütün məzmununu görür —
-    // sənədi verməmək heç nəyi gizlətmir, sadəcə paneli sındırır.
+    // `/admin/cv/<id>` səhifəsində həmin versiyanın bütün məzmununu görür.
     if (!version.is_public && !version.is_active) {
         if (!(await getSession())) return null;
     }
@@ -86,15 +116,10 @@ async function resolveVersion(id: string): Promise<CvVersion | null> {
 }
 
 export async function GET(
-    _request: Request,
+    request: Request,
     { params }: { params: Promise<{ id: string; format: string }> },
 ) {
     const { id, format } = await params;
-
-    // `?mode=` DÜZÜLÜŞÜ dəyişir, MƏZMUNU yox — `snapshot` dondurulmuş qalır.
-    // Sahib paneldə eyni versiyanı hər iki rejimdə görüb seçə bilsin deyə var;
-    // verilməyəndə versiyanın öz seçimi işləyir.
-    const requested = new URL(_request.url).searchParams.get('mode');
 
     if (format !== 'pdf' && format !== 'docx') {
         return new NextResponse('Naməlum format', { status: 404 });
@@ -106,37 +131,33 @@ export async function GET(
     const stored = format === 'pdf' ? version.pdf_path : version.docx_path;
 
     // Hazır fayl varsa, o verilir — generasiya edilmiş versiyaya sahibin
-    // özünün yüklədiyi PDF də bu yolla gəlir.
-    if (stored) {
-        return NextResponse.redirect(
-            new URL(encodeURI(`/${stored}`), _request.url),
-            // 302: fayl paneldən dəyişdirilə bilər, yəni bu yönləndirmə
-            // daimi deyil.
-            302,
-        );
-    }
+    // özünün yüklədiyi sənəd də bu yolla gəlir.
+    if (stored) return redirectTo(encodeURI(`/${stored}`));
 
     if (version.kind === 'file') {
         return new NextResponse('Bu CV üçün həmin format yoxdur', { status: 404 });
     }
 
-    const filename = `humbat-jamalov-cv-${slug(version.label)}-${version.lang}.${format}`;
+    // `?mode=` DÜZÜLÜŞÜ dəyişir, MƏZMUNU yox — `snapshot` dondurulmuş qalır.
+    const requested = new URL(request.url).searchParams.get('mode');
+    const mode: CvMode = requested ? normaliseMode(requested) : version.options.mode;
+
+    // PDF = ÇAP SƏHİFƏSİ. Ünvan sxemi saxlanılır ki, arxivdəki düymələr və
+    // köhnə linklər işləməyə davam etsin.
+    if (format === 'pdf') return redirectTo(`/cv/${version.id}?mode=${mode}`);
+
+    const filename = `humbat-jamalov-cv-${slug(version.label)}-${version.lang}.docx`;
 
     // Generasiya SORĞU ANINDA olur, fayl saxlanılmır.
     //
     // Səbəb: `snapshot` dondurulmuşdur (bax `0004_cv.sql`), yəni eyni
     // versiyadan həmişə eyni sənəd çıxır. Faylı diskdə saxlamaq ikinci bir
-    // həqiqət mənbəyi yaradardı — və snapshot dəyişməyən yerdə o fayl
-    // köhnəlməzdi, amma silinən versiyadan sonra sahibsiz qalardı.
-    const mode: CvMode = requested ? normaliseMode(requested) : version.options.mode;
-
-    const body = format === 'pdf'
-        ? await (await import('@/lib/cv-pdf')).renderCvPdf(version.snapshot, mode)
-        : await (await import('@/lib/cv-docx')).renderCvDocx(version.snapshot, mode);
+    // həqiqət mənbəyi yaradardı.
+    const body = await (await import('@/lib/cv-docx')).renderCvDocx(version.snapshot, mode);
 
     return new NextResponse(new Uint8Array(body), {
         headers: {
-            'Content-Type': CONTENT_TYPE[format],
+            'Content-Type': DOCX_TYPE,
             'Content-Disposition': `attachment; filename="${filename}"`,
             // Məzmun versiyaya bağlıdır və versiya dəyişmir; bir saatlıq keş
             // təkrar sorğuları kəsir. Versiya silinsə, ünvan onsuz da 404 verir.

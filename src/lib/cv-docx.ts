@@ -10,7 +10,7 @@ import {
 
 import type { CvMode, CvSnapshot } from '@/lib/cv-data';
 import type { Lang } from '@/lib/lang-shared';
-import { measureCvScale } from '@/lib/cv-pdf';
+import { estimateCvScale } from '@/lib/cv-fit';
 import { upperCase } from '@/lib/text-case';
 
 // CV-nin DOCX variantı.
@@ -57,14 +57,19 @@ const BASE_SIZE = {
 // REJİMLƏR — VƏ WORD-DƏ NƏYİN SÖZÜ VERİLMİR
 // ---------------------------------------------------------------------------
 //
-// `full` sabit ölçüdür. `compact` isə PDF tərəfində tapılmış miqyası götürür
-// (`measureCvScale`) və hər şeyi həmin nisbətdə kiçildir.
+// `full` sabit ölçüdür. `compact` isə TƏXMİN EDİLMİŞ miqyası götürür
+// (`estimateCvScale`) və hər şeyi həmin nisbətdə kiçildir.
 //
-// ⚠️ «BİR SƏHİFƏ» WORD-DƏ ZƏMANƏT DEYİL. Səhifələməni sənədi açan Word edir,
-// server yox — PDF-də səhifə sayını biz sayırıq, DOCX-də saya bilmərik. Üstəlik
-// şrift də fərqlidir (Calibri, Inter deyil), yəni sətir qırılması bir az başqa
-// düşür. Ona görə burada «sığdırılır» deyil, «eyni nisbətdə kiçildilir» yazılıb
-// və panel də istifadəçiyə bunu belə deyir.
+// ⚠️ 2026-09-23-DƏN BU RƏQƏM ÖLÇÜ DEYİL, TƏXMİNDİR. Əvvəl `cv-pdf.ts` sənədi
+// həqiqi şrift metrikası ilə yığıb səhifələri sayırdı; həmin fayl silindi
+// (PDF-i artıq brauzerin çapı yaradır). İndi sətirlər orta qlif eni ilə
+// sayılır — `src/lib/cv-fit.ts`, silinmiş mühərrikin 16 cavabına qarşı
+// yoxlanılıb.
+//
+// ⚠️ «BİR SƏHİFƏ» WORD-DƏ ONSUZ DA ZƏMANƏT DEYİLDİ. Səhifələməni sənədi açan
+// Word edir, server yox. Üstəlik şrift də fərqlidir (Calibri, Inter deyil),
+// yəni sətir qırılması bir az başqa düşür. Ona görə burada «sığdırılır» deyil,
+// «eyni nisbətdə kiçildilir» yazılıb və panel də istifadəçiyə bunu belə deyir.
 
 interface DocxMetrics {
     scale: number;
@@ -158,7 +163,7 @@ export async function renderCvDocx(
     mode: CvMode = 'compact',
 ): Promise<Buffer> {
     // Miqyas PDF tərəfindən gəlir — bax yuxarıdakı xəbərdarlıq.
-    const m = metricsFor(mode, await measureCvScale(snapshot, mode));
+    const m = metricsFor(mode, estimateCvScale(snapshot, mode));
     const children: Paragraph[] = [];
 
     children.push(new Paragraph({

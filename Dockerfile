@@ -64,19 +64,14 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
-# PDF generasiyasının şriftləri.
+# ⚠️ ŞRİFT SƏTRİ BURADAN SİLİNDİ (2026-09-23).
 #
-# ⚠️ BU SƏTİR ARTIQDIR — ÖLÇÜLDÜ, VƏ QƏSDƏN SAXLANILIR. Əvvəlcə burada
-# "standalone bunları götürmür" yazılmışdı; yoxlanıldı və YANLIŞ çıxdı:
-# `next build`-dən sonra `.next/standalone/src/fonts/` onsuz da mövcuddur,
-# GHCR-dən çəkilmiş image-də də oradadır (2026-09-22).
+# Əvvəl `COPY --from=build /app/src/fonts ./src/fonts` vardı: serverdə PDF
+# yaradan `pdf-lib` üçün embed ediləcək Inter. Sahibin qərarı ilə server PDF-i
+# götürüldü — PDF-i brauzerin çap funksiyası yaradır — ona görə nə şrift, nə
+# `pdf-lib`, nə də `@pdf-lib/fontkit` artıq lazımdır.
 #
-# Səbəb yəqin ki `@vercel/nft`-in evristikasıdır: `path.join(process.cwd(),
-# 'src', 'fonts')` ifadəsini həll edib qovluğu bütöv götürür. Amma bu,
-# zəmanət deyil — evristika Next versiyası ilə dəyişə bilər, və dəyişsə
-# `/cv/download/<id>/pdf` YALNIZ PRODUKSİYADA ENOENT verərdi; inkişaf
-# mühitində işləməyə davam edərdi. 130 KB-lıq təkrar bu riski bağlayır.
-COPY --from=build /app/src/fonts ./src/fonts
+# Image-dən çıxan: iki npm paketi və 130 KB şrift.
 
 # Miqrasiya runner-i və SQL faylları. Bunlar tətbiqin özünə lazım deyil —
 # deploy sırasında `docker compose run --rm web npm run db:migrate` ilə

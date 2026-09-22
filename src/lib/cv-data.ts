@@ -112,7 +112,9 @@ export interface CvSnapshot {
  * Versiyanın MƏNBƏYİ.
  *
  *   generated — paneldə bazadan qurulub; məzmunu `snapshot`-dadır və PDF/DOCX
- *               sorğu anında ondan yaradılır (`cv-pdf.ts`, `cv-docx.ts`).
+ *               PDF-i brauzer çap edir (`/cv/<id>`), Word-ü isə server
+ *               sorğu anında qurur (`cv-docx.ts`). 2026-09-23-ə qədər
+ *               PDF də serverdə yaranırdı.
  *   file      — sahibin əvvəlcədən yazdığı CV; məzmun `pdf_path`/`docx_path`
  *               fayllarındadır, `snapshot` yalnız ad və rolu daşıyır.
  */
@@ -441,4 +443,25 @@ export async function setCvDocxPath(id: number, docxPath: string | null): Promis
 /** Arxivdə görünmə. `is_active`-dən ASILI DEYİL — izah `0005_cv_files.sql`-dədir. */
 export async function setCvPublic(id: number, isPublic: boolean): Promise<void> {
     await query('UPDATE cv_versions SET is_public = $2 WHERE id = $1', [id, isPublic]);
+}
+
+/**
+ * Bir neçə sətrin arxivdə görünməsini BİR sorğuda dəyişir.
+ *
+ * ⚠️ NİYƏ TOPLU ƏMƏLİYYAT LAZIM OLDU (2026-09-23). Arxiv idxalı 17 CV-nin
+ * yalnız birini publik edir (manifestdə belədir), qalan 16-sı isə sahibin
+ * seçimini gözləyir. Tək-tək düymə ilə bu, `/admin/cv/<id>` səhifəsinə 16
+ * dəfə girmək demək idi — sahibin şikayəti də elə bu oldu: «cvler
+ * gorsenmelidi hansi harda gorunsun kimi».
+ *
+ * Boş siyahı heç nə etmir: `WHERE id = ANY('{}')` sıfır sətir tutur, yəni
+ * "hamısını dəyiş" kimi TƏRS oxunmur.
+ */
+export async function setCvPublicMany(ids: number[], isPublic: boolean): Promise<number> {
+    if (ids.length === 0) return 0;
+    const rows = await query<{ id: string }>(
+        'UPDATE cv_versions SET is_public = $2 WHERE id = ANY($1::int[]) RETURNING id',
+        [ids, isPublic],
+    );
+    return rows.length;
 }

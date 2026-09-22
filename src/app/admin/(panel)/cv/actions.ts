@@ -17,6 +17,7 @@ import {
     setCvDocxPath,
     setCvPdfPath,
     setCvPublic,
+    setCvPublicMany,
     type CvOptions,
 } from '@/lib/cv-data';
 import { importCvArchive } from '@/lib/cv-import';
@@ -90,7 +91,24 @@ export async function createCvVersionAction(formData: FormData): Promise<void> {
             lang,
         );
 
-        id = await insertCvVersion({ label, lang, options, snapshot });
+        // ⚠️ TƏZƏ VERSİYA ARXİVDƏ GÖRÜNƏN YARADILIR — 2026-09-23-də dəyişdi.
+        //
+        // Əvvəl `is_public` defolt `false` idi. Nəticəsi: sahib «Yarat»
+        // basırdı, versiya yaranırdı, saytda isə HEÇ NƏ dəyişmirdi — çünki
+        // görünməsi üçün ayrıca səhifədə ikinci bir düymə lazım idi. Sahibin
+        // sözü: «generasiya etmek olmalidi alinmalidi fso her generasiya
+        // olunanda dusecek ora».
+        //
+        // Qutu formadadır və söndürülə bilər (qaralama üçün); defolt isə
+        // «görünsün»dür, çünki sahibin gözlədiyi davranış budur.
+        //
+        // `is_active` DEFOLT DƏYİŞMİR: o, «hər dildə BİR əsas CV» deməkdir və
+        // avtomatik dəyişsəydi, hər generasiya ana səhifədəki CV-ni səssizcə
+        // əvəz edərdi.
+        id = await insertCvVersion({
+            label, lang, options, snapshot,
+            isPublic: formData.get('publish') !== 'off',
+        });
     } catch (err) {
         redirect(`/admin/cv?error=${encodeURIComponent(describeDbError(err))}`);
     }
@@ -143,11 +161,12 @@ export async function deleteCvVersionAction(formData: FormData): Promise<void> {
 /**
  * Brauzerdən çap edilmiş PDF-i versiyaya bağlayır.
  *
- * ⚠️ BU ARTIQ MƏCBURİ DEYİL. 2026-09-22-dən server həm PDF, həm DOCX yaradır
- * (`cv-pdf.ts`, `cv-docx.ts`) və `/cv/download/<id>/<format>` onları sorğu
- * anında verir. Yükləmə ƏVƏZLƏMƏ imkanı kimi qalır: sahib bir CV-ni Word-də
- * əl ilə düzəltmək istəsə, faylı buraya qoyur və sayt generasiya edilənin
- * yerinə onu göstərir (`route.ts`-də `stored` yoxlaması birincidir).
+ * ⚠️ BU ARTIQ MƏCBURİ DEYİL və mənası 2026-09-23-də dəyişdi. PDF-i indi
+ * brauzer çap edir (`/cv/<id>`), Word-ü server qurur. Yükləmə ƏVƏZLƏMƏ
+ * imkanı kimi qalır: sahib bir CV-ni Word-də əl ilə düzəltmək və ya çapdan
+ * çıxan PDF-i versiyaya bağlamaq istəsə, faylı buraya qoyur və sayt
+ * generasiya edilənin yerinə onu verir (`route.ts`-də `stored` yoxlaması
+ * birincidir).
  */
 export async function attachCvPdfAction(formData: FormData): Promise<void> {
     await requireSession();
@@ -262,6 +281,36 @@ export async function toggleCvPublicAction(formData: FormData): Promise<void> {
 
     updateTag(PORTFOLIO_TAG);
     redirect(`/admin/cv/${id}?saved=1`);
+}
+
+/**
+ * Arxivdə görünməni bir neçə sətir üçün birdən dəyişir.
+ *
+ * Səbəb `cv-data.ts`-dəki `setCvPublicMany` şərhindədir: idxaldan sonra 16 CV
+ * gizli qalır və onları tək-tək açmaq 16 səhifə gəzmək deməkdir.
+ */
+export async function bulkCvPublicAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const ids = formData.getAll('ids')
+        .map((v) => Number(v))
+        .filter((n) => Number.isInteger(n) && n > 0);
+
+    const show = formData.get('value') === '1';
+
+    let message: string;
+    try {
+        if (ids.length === 0) throw new AdminError('Heç bir CV seçilməyib.');
+        const changed = await setCvPublicMany(ids, show);
+        message = show
+            ? `${changed} CV arxivdə göstərilir`
+            : `${changed} CV arxivdən götürüldü`;
+        updateTag(PORTFOLIO_TAG);
+    } catch (err) {
+        redirect(`/admin/cv?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect(`/admin/cv?imported=${encodeURIComponent(message)}`);
 }
 
 /**

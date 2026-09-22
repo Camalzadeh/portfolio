@@ -16,7 +16,7 @@ import type { Lang } from '@/lib/lang-shared';
 // hamısını göstərir, amma HANSILARININ görünəcəyini baza deyir (`is_public`),
 // kod yox.
 //
-// ⚠️ BU SƏHİFƏ `/cv/[lang]`-DAN FƏRQLİDİR. O, çap üçün qurulmuş sənəd
+// ⚠️ BU SƏHİFƏ `/cv/[ref]`-DƏN FƏRQLİDİR. O, çap üçün qurulmuş sənəd
 // səhifəsidir və saytın çərçivəsini daşımır; bura isə adi sayt səhifəsidir,
 // ona görə `(site)` qrupundadır.
 

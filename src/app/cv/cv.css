@@ -1,15 +1,37 @@
 /* CV-nin stilləri — ekran ÜÇÜN DƏ, çap üçün DƏ.
  *
- * Bu fayl həm publik `/cv/<dil>` səhifəsindən, həm də panelin önizləməsindən
+ * Bu fayl həm publik `/cv/<ref>` səhifəsindən, həm də panelin önizləməsindən
  * import olunur, ona görə ekranda gördüyün şey çap olunan şeydir. Ayrı "çap
  * versiyası" YOXDUR və olmamalıdır: iki şablon saxlamaq, birini düzəldib
  * digərini unutmaq deməkdir.
+ *
+ * ---------------------------------------------------------------------------
+ * 2026-09-23 — BU FAYL ARTIQ PDF-İN YEGANƏ TƏRİFİDİR
+ * ---------------------------------------------------------------------------
+ *
+ * Əvvəl sənədin iki tərifi vardı: bu CSS (ekran üçün) və `src/lib/cv-pdf.ts`
+ * (pdf-lib ilə çəkilən PDF üçün). İkisi bir-birindən sürüşə bilirdi və
+ * sürüşmə yalnız çap ediləndən sonra görünürdü. Sahibin qərarı ilə server
+ * PDF-i silindi — PDF indi brauzerin çapından çıxır — yəni düzülüş burada,
+ * bir yerdədir.
  *
  * ⚠️ `@layer` İŞLƏNMİR — `admin.css` ilə eyni səbəb: bu fayl `@tailwind`
  * direktivləri daşımır və PostCSS `@layer components` görəndə düşür.
  *
  * Rəng demək olar ki yoxdur. Printer rəngi ya atır, ya boz ləkəyə çevirir;
  * üstəlik CV-ni oxuyan adam onu çox vaxt ağ-qara çap edir.
+ *
+ * ---------------------------------------------------------------------------
+ * `--cv-scale` — «KOMPAKT» REJİM BUDUR
+ * ---------------------------------------------------------------------------
+ *
+ * Hər ölçü (şrift VƏ boşluq) bu dəyişənə vurulur. Səhifə onu serverdə
+ * təxmin edilmiş miqyasla doldurur (`src/lib/cv-fit.ts`); verilməsə 1 olur,
+ * yəni panelin önizləməsi və köhnə çağırışlar toxunulmamış qalır.
+ *
+ * ⚠️ YALNIZ ŞRİFTİ KİÇİLTMƏK SIX SƏNƏD VERMİR — boşluqlar qalır və sənəd
+ * seyrək görünür. Köhnə PDF mühərriki də hər ikisini miqyaslayırdı; eyni
+ * qayda burada saxlanılır.
  */
 
 .cv {
@@ -17,25 +39,31 @@
      * hara düşəcəyi əvvəlcədən bilinsin. */
     max-width: 48rem;
     margin-inline: auto;
-    padding: 2.5rem 1.75rem 3rem;
+    padding: calc(2.5rem * var(--cv-scale, 1)) 1.75rem calc(3rem * var(--cv-scale, 1));
     color: #17161a;
     background: #ffffff;
     font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-    font-size: 10.5pt;
-    line-height: 1.45;
+    font-size: calc(10.5pt * var(--cv-scale, 1));
+    /* ⚠️ 1.45 İDİ VƏ ÇOX İDİ — ÖLÇÜLDÜ. Səhifə veb səhifəsi kimi
+     * yazılmışdı; sənəd kimi çap ediləndə hər sətir arasındakı artıq
+     * boşluq CV-ni ikinci səhifəyə itələyirdi. Edge ilə çap edilib
+     * səhifə sayıldı: 1.45-də sənəd yalnız %75 ölçüdə bir səhifəyə
+     * sığırdı, orada isə ən kiçik mətn 5.87 pt olur — çapda oxunmur.
+     * 1.32 köhnə PDF mühərrikinin sətir aralığı ilə eynidir. */
+    line-height: 1.32;
 }
 
 /* --- başlıq --------------------------------------------------------------- */
 
 .cv-head {
     border-bottom: 1px solid #cdc7bb;
-    padding-bottom: 0.75rem;
-    margin-bottom: 1.1rem;
+    padding-bottom: calc(0.6rem * var(--cv-scale, 1));
+    margin-bottom: calc(0.85rem * var(--cv-scale, 1));
 }
 
 .cv-name {
     font-family: var(--font-display), Georgia, serif;
-    font-size: 22pt;
+    font-size: calc(22pt * var(--cv-scale, 1));
     line-height: 1.1;
     letter-spacing: -0.01em;
     margin: 0;
@@ -43,7 +71,7 @@
 
 .cv-role {
     margin: 0.2rem 0 0;
-    font-size: 11pt;
+    font-size: calc(11pt * var(--cv-scale, 1));
     color: #4a4740;
 }
 
@@ -52,9 +80,9 @@
     flex-wrap: wrap;
     gap: 0 1rem;
     list-style: none;
-    margin: 0.55rem 0 0;
+    margin: calc(0.55rem * var(--cv-scale, 1)) 0 0;
     padding: 0;
-    font-size: 9pt;
+    font-size: calc(9pt * var(--cv-scale, 1));
     color: #4a4740;
 }
 
@@ -63,26 +91,26 @@
 /* --- mətn ----------------------------------------------------------------- */
 
 .cv-summary {
-    margin: 0 0 1.3rem;
-    font-size: 10.5pt;
+    margin: 0 0 calc(1rem * var(--cv-scale, 1));
+    font-size: calc(10.5pt * var(--cv-scale, 1));
     color: #34312c;
 }
 
-.cv-section { margin-bottom: 1.25rem; }
+.cv-section { margin-bottom: calc(0.78rem * var(--cv-scale, 1)); }
 
 .cv-section-title {
     font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 8pt;
+    font-size: calc(8pt * var(--cv-scale, 1));
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #6c6862;
     border-bottom: 1px solid #e4e0d8;
     padding-bottom: 0.2rem;
-    margin: 0 0 0.6rem;
+    margin: 0 0 calc(0.6rem * var(--cv-scale, 1));
 }
 
 .cv-entry {
-    margin-bottom: 0.85rem;
+    margin-bottom: calc(0.5rem * var(--cv-scale, 1));
     /* Bir yazı iki səhifəyə bölünməsin — başlığı bir səhifədə, maddələri
      * digərində qalan CV oxunmur. */
     break-inside: avoid;
@@ -101,32 +129,32 @@
 
 .cv-entry-title {
     margin: 0;
-    font-size: 11pt;
+    font-size: calc(11pt * var(--cv-scale, 1));
     font-weight: 600;
 }
 
 .cv-entry-meta {
     font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 8.5pt;
+    font-size: calc(8.5pt * var(--cv-scale, 1));
     color: #6c6862;
     white-space: nowrap;
 }
 
 .cv-entry-org {
     margin: 0.1rem 0 0;
-    font-size: 9.5pt;
+    font-size: calc(9.5pt * var(--cv-scale, 1));
     color: #4a4740;
 }
 
 .cv-lines {
-    margin: 0.35rem 0 0;
+    margin: calc(0.25rem * var(--cv-scale, 1)) 0 0;
     padding-left: 0.95rem;
     list-style: none;
 }
 
 .cv-lines > li {
     position: relative;
-    margin-bottom: 0.15rem;
+    margin-bottom: calc(0.15rem * var(--cv-scale, 1));
 }
 
 .cv-lines > li::before {
@@ -140,8 +168,8 @@
 }
 
 .cv-entry-foot {
-    margin: 0.3rem 0 0;
-    font-size: 8.5pt;
+    margin: calc(0.3rem * var(--cv-scale, 1)) 0 0;
+    font-size: calc(8.5pt * var(--cv-scale, 1));
     color: #6c6862;
 }
 
@@ -149,34 +177,103 @@
 
 .cv-skills {
     margin: 0;
-    font-size: 9.5pt;
+    font-size: calc(9.5pt * var(--cv-scale, 1));
     color: #34312c;
 }
 
 .cv-foot {
-    margin-top: 1.5rem;
+    margin-top: calc(1.1rem * var(--cv-scale, 1));
     padding-top: 0.5rem;
     border-top: 1px solid #e4e0d8;
     font-family: var(--font-mono), ui-monospace, monospace;
-    font-size: 8pt;
+    font-size: calc(8pt * var(--cv-scale, 1));
     color: #9c968d;
 }
 
 /* --- yalnız ekranda ------------------------------------------------------- */
 
-/* Çap zolağı: "bu səhifəni Ctrl+P ilə PDF-ə yaz" izahı. Çapda GÖRÜNMÜR. */
+/* Çap zolağı: çap düyməsi və izah. Çapda GÖRÜNMÜR. */
 .cv-toolbar {
     max-width: 48rem;
-    margin: 1.5rem auto 0;
+    margin: 1.5rem auto 3rem;
     padding: 0.75rem 1.75rem;
     font-size: 0.875rem;
 }
+
+.cv-print-btn {
+    display: inline-block;
+    padding: 0.5rem 1.1rem;
+    border: 1px solid #b2451f;
+    border-radius: 0.25rem;
+    background: #b2451f;
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.cv-print-btn:hover { background: #963a19; border-color: #963a19; }
+
+/* Çap düyməsi + ölçü tənzimi bir sətirdə. */
+.cv-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.cv-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid #cdc7bb;
+    border-radius: 0.25rem;
+    padding: 0.15rem;
+}
+
+.cv-size-btn {
+    min-width: 2rem;
+    padding: 0.25rem 0.4rem;
+    border: 0;
+    background: transparent;
+    color: #17161a;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cv-size-btn:hover:not(:disabled) { background: #f0ece4; border-radius: 0.2rem; }
+.cv-size-btn:disabled { color: #b6b0a6; cursor: default; }
+
+/* Faiz sabit enlidir ki, düymələr rəqəm dəyişəndə yerindən tərpənməsin —
+ * 100%-dən 95%-ə keçəndə sıçrayan düymə səhv basılır. */
+.cv-size-value {
+    min-width: 3.2rem;
+    text-align: center;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.8125rem;
+    color: #4a4740;
+}
+
+.cv-toolbar-note {
+    margin: 0.65rem 0 0;
+    max-width: 46rem;
+    color: #6c6862;
+    line-height: 1.5;
+}
+
+.cv-toolbar-note a { color: #b2451f; text-decoration: underline; text-underline-offset: 3px; }
 
 /* --- çap ------------------------------------------------------------------ */
 
 @media print {
     /* Kənarları PRINTER deyil, sənəd təyin edir — yoxsa hər brauzer öz
-     * defoltunu qoyur və eyni fayl iki cür çıxır. */
+     * defoltunu qoyur və eyni fayl iki cür çıxır.
+     *
+     * ⚠️ `@page` ELEMENTƏ AİD DEYİL, yəni `--cv-scale` buraya çatmır: CSS
+     * dəyişəni sənəd kökündən oxunur, kompakt miqyas isə `.cv-scope`-dadır.
+     * Ona görə kompakt rejimin dar kənarı aşağıda, `.cv-scope--compact`
+     * qaydası ilə verilir. */
     @page {
         size: A4;
         margin: 14mm 14mm 12mm;
@@ -189,10 +286,16 @@
     .cv {
         max-width: none;
         padding: 0;
-        font-size: 10pt;
+        font-size: calc(10pt * var(--cv-scale, 1));
     }
 
-    /* Saytın çərçivəsi və çap zolağı kağıza düşməməlidir. */
+    /* Kompakt rejimdə kağızın kənarından bir az daha çox istifadə olunur —
+     * sığdırmaq üçün ilk verilən şey boş yerdir. */
+    .cv-scope--compact .cv {
+        margin-inline: -4mm;
+    }
+
+    /* Saytın çərçivəsi, çap zolağı və düymə kağıza düşməməlidir. */
     .cv-toolbar,
     header.sticky,
     footer.rule-top,

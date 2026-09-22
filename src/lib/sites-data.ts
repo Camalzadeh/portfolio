@@ -221,6 +221,35 @@ export function buildRouteTree(routes: SiteRoute[]): RouteNode[] {
     return roots;
 }
 
+/**
+ * İdarə paneli ünvanıdırmı.
+ *
+ * ---------------------------------------------------------------------------
+ * ⚠️ NİYƏ SÜZGƏC KODDADIR, HALBUKİ SƏTİRLƏR ONSUZ DA SİLİNİB
+ * ---------------------------------------------------------------------------
+ *
+ * TƏLƏB (2026-09-23): «sitelar gosterirsen orda admin urlin qetiyyen hec kimi
+ * gosterme».
+ *
+ * `0008_data_cleanup.sql` mövcud iki sətri (`maktap` `/admin/`, `portfolio`
+ * `/admin`) bazadan silir. Amma silmək BİR DƏFƏLİK hadisədir: yol xəritəsi
+ * paneldən redaktə olunur, yəni sabah kimsə — sahibin özü də ola bilər —
+ * yeni bir sayt əlavə edəndə onun `/admin` ünvanını yazar və heç nə etiraz
+ * etməz.
+ *
+ * Ona görə yoxlama OXUMA ANINDADIR: publik səhifə belə bir sətri görsə də
+ * göstərmir. Panel isə göstərir — sahib öz yol xəritəsini tam görməlidir,
+ * gizlədilən yalnız ZİYARƏTÇİDƏN gizlədilir.
+ *
+ * ⚠️ BU, TƏHLÜKƏSİZLİK TƏDBİRİ DEYİL. `/admin` ünvanı sirr deyil və onu
+ * gizlətmək paneli qorumur — paroldan başqa heç nə qorumur. Bu, sadəcə
+ * ziyarətçiyə göstərilən xəritədə idarə qapısının yerini yazmamaqdır.
+ */
+export function isAdminPath(path: string): boolean {
+    const lower = path.toLowerCase();
+    return /^\/(admin|wp-admin|adminer|phpmyadmin|manage|dashboard-admin)(\/|$)/.test(lower);
+}
+
 async function getPublicRoutesUncached(): Promise<SiteRoute[]> {
     const rows = await query<Record<string, unknown>>(`
         SELECT r.id, r.site_id, r.path, r.label_en, r.label_az, r.kind, r.sort_order
@@ -229,7 +258,7 @@ async function getPublicRoutesUncached(): Promise<SiteRoute[]> {
         WHERE s.is_public
         ORDER BY r.site_id, r.sort_order, r.path
     `);
-    return rows.map(toRoute);
+    return rows.map(toRoute).filter((r) => !isAdminPath(r.path));
 }
 
 export const getPublicRoutes = unstable_cache(getPublicRoutesUncached, ['site-routes'], CACHE);

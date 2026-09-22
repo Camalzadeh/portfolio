@@ -5,6 +5,7 @@ import DeleteButton from '@/components/admin/DeleteButton';
 import CvDocument from '@/components/cv/CvDocument';
 import { requireSession } from '@/lib/auth';
 import { getCvVersion } from '@/lib/cv-data';
+import { estimateCvFit } from '@/lib/cv-fit';
 
 import {
     activateCvVersionAction,
@@ -45,12 +46,15 @@ export default async function CvVersionPage({
 
     const entryCount = version.snapshot.sections.reduce((n, s) => n + s.entries.length, 0);
 
-    // Səhifə sayı BURADA ölçülür: sənəd həqiqətən qurulur (yalnız quru gediş,
-    // bax `cv-pdf.ts`) və nəticə göstərilir. Qiyməti bir neçə millisaniyədir və
-    // yalnız panel səhifəsindədir.
+    // ⚠️ BU RƏQƏM ÖLÇÜ DEYİL, TƏXMİNDİR — 2026-09-23-də dəyişdi.
+    //
+    // Əvvəl sənəd həqiqətən qurulurdu (`cv-pdf.ts`, quru gediş, şrift
+    // metrikası ilə) və səhifə sayı SAYILIRDI. Server PDF-i silindiyi üçün
+    // sayacaq bir şey qalmadı: indi sətirlər orta qlif eni ilə təxmin edilir
+    // (`cv-fit.ts`). Ekranda da «təxmin» sözü ilə yazılır — ölçünü itirib
+    // cümləni saxlamaq, dəqiqliyi uydurmaq olardı.
     const fit = version.kind === 'generated'
-        ? await (await import('@/lib/cv-pdf'))
-            .measureCvFit(version.snapshot, version.options.mode)
+        ? estimateCvFit(version.snapshot, version.options.mode)
         : null;
 
     const otherMode = version.options.mode === 'compact' ? 'full' : 'compact';
@@ -146,12 +150,13 @@ export default async function CvVersionPage({
                 <h2 className="adm-h2">Sənədlər</h2>
 
                 <p className="adm-hint">
-                    PDF və Word variantlarını <strong>server özü yaradır</strong> — aşağıdakı
-                    linklər dondurulmuş məzmundan sorğu anında qurulur, fayl saxlanılmır.
-                    Yükləmək yalnız ƏVƏZLƏMƏK üçündür: yüklənmiş fayl varsa, sayt generasiya
-                    edilənin yerinə onu verir.
-                    {' '}Word-də səhifə sayını server təyin edə bilmir (onu sənədi açan Word
-                    edir), ona görə «bir səhifə» yalnız PDF üçün ölçülmüş faktdır.
+                    <strong>PDF-i brauzer yaradır.</strong> «Çap səhifəsi» düyməsi sənədi
+                    açır, orada bir «PDF olaraq çap et» düyməsi var (Ctrl+P → «PDF olaraq
+                    saxla»). Serverdə PDF mühərriki YOXDUR — 2026-09-23-də çıxarıldı.
+                    {' '}<strong>Word-ü isə server qurur</strong>, dondurulmuş məzmundan,
+                    sorğu anında; fayl saxlanılmır.
+                    {' '}Yükləmək yalnız ƏVƏZLƏMƏK üçündür: yüklənmiş fayl varsa, sayt
+                    generasiya edilənin yerinə onu verir.
                 </p>
 
                 {fit && (
@@ -161,16 +166,21 @@ export default async function CvVersionPage({
                             onu yalnız çap edəndə öyrənməsi demək olardı. */}
                         <p className={fit.overflowed ? 'adm-error' : 'text-sm text-ink-muted'}>
                             {fit.overflowed
-                                ? `Kompakt rejim ${fit.pages} səhifə verdi — ən kiçik ölçüdə də `
-                                  + 'sığmadı. Az element seç və ya «Tam» rejimi işlət; '
+                                ? `Təxmin: kompakt rejim ${fit.pages} səhifə — ən kiçik ölçüdə `
+                                  + 'də sığmır. Az element seç və ya «Tam» rejimi işlət; '
                                   + 'məzmun kəsilmir.'
-                                : `${MODE_LABEL[version.options.mode]} rejim: ${fit.pages} səhifə`
+                                : `Təxmin — ${MODE_LABEL[version.options.mode]} rejim: `
+                                  + `${fit.pages} səhifə`
                                   + (fit.scale < 1 ? `, ölçü %${Math.round(fit.scale * 100)}` : '')}
+                            {'. '}
+                            <span className="text-ink-faint">
+                                Həqiqi səhifə sayını brauzerin çap önizləməsi göstərir.
+                            </span>
                         </p>
 
                         <div className="flex flex-wrap gap-2">
-                            <a href={`/cv/download/${version.id}/pdf`} target="_blank" className="adm-btn adm-btn-sm adm-btn-primary">
-                                PDF ↓
+                            <a href={`/cv/${version.id}`} target="_blank" className="adm-btn adm-btn-sm adm-btn-primary">
+                                Çap səhifəsi (PDF) ↗
                             </a>
                             <a href={`/cv/download/${version.id}/docx`} target="_blank" className="adm-btn adm-btn-sm adm-btn-primary">
                                 Word ↓
@@ -181,8 +191,8 @@ export default async function CvVersionPage({
                             etmək üçün. `?mode=` yalnız DÜZÜLÜŞÜ dəyişir. */}
                         <p className="adm-hint">
                             O biri rejimdə görmək ({MODE_LABEL[otherMode]}):{' '}
-                            <a href={`/cv/download/${version.id}/pdf?mode=${otherMode}`} target="_blank"
-                               className="text-accent underline underline-offset-4">PDF</a>
+                            <a href={`/cv/${version.id}?mode=${otherMode}`} target="_blank"
+                               className="text-accent underline underline-offset-4">çap səhifəsi</a>
                             {' · '}
                             <a href={`/cv/download/${version.id}/docx?mode=${otherMode}`} target="_blank"
                                className="text-accent underline underline-offset-4">Word</a>
