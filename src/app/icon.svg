@@ -1,0 +1,18 @@
+<!-- Brauzer tabının ikonu. Next bunu `app/icon.svg` konvensiyası ilə özü
+     bağlayır — `<link rel="icon">` əl ilə yazılmır.
+
+     ŞƏFFAF DEYİL, FONLUDUR. 16 pikselə qədər kiçilən şəffaf monoqramın
+     xətləri bir pikseldən nazik qalır və boz ləkəyə çevrilir; rəngli kvadrat
+     həm açıq, həm qaranlıq tab zolağında görünür. Eyni səbəbdən xətt
+     qalınlığı burada 7-dir, saytdakı loqoda isə 6.
+
+     Həndəsə `src/components/site/Logo.tsx` ilə EYNİDİR. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <rect width="64" height="64" rx="14" fill="#b2451f" />
+    <g fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="round">
+        <path d="M15 16V48" />
+        <path d="M15 32H31" />
+        <path d="M31 16V48" />
+        <path d="M49 16V38C49 45 46 48.2 40 48" stroke="#ffd7c6" stroke-linecap="round" />
+    </g>
+</svg>

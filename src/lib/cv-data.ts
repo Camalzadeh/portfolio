@@ -81,14 +81,29 @@ export interface CvSnapshot {
     skills: string[];
 }
 
+/**
+ * Versiyanın MƏNBƏYİ.
+ *
+ *   generated — paneldə bazadan qurulub; məzmunu `snapshot`-dadır və PDF/DOCX
+ *               sorğu anında ondan yaradılır (`cv-pdf.ts`, `cv-docx.ts`).
+ *   file      — sahibin əvvəlcədən yazdığı CV; məzmun `pdf_path`/`docx_path`
+ *               fayllarındadır, `snapshot` yalnız ad və rolu daşıyır.
+ */
+export type CvKind = 'generated' | 'file';
+
 export interface CvVersion {
     id: number;
     label: string;
     lang: Lang;
+    kind: CvKind;
     options: CvOptions;
     snapshot: CvSnapshot;
     pdf_path: string | null;
+    docx_path: string | null;
+    /** Hər dildə bir dənə: ana səhifədəki "CV yüklə" düyməsinin hədəfi. */
     is_active: boolean;
+    /** `/cv` arxiv siyahısında görünürmü. İstənilən sayda ola bilər. */
+    is_public: boolean;
     created_at: string;
 }
 
@@ -268,7 +283,8 @@ function skillsFrom(selected: SiteItem[], limit: number): string[] {
 // ---------------------------------------------------------------------------
 
 const VERSION_COLUMNS = `
-    id, label, lang, options, snapshot, pdf_path, is_active,
+    id, label, lang, kind, options, snapshot, pdf_path, docx_path,
+    is_active, is_public,
     to_char(created_at, 'YYYY-MM-DD HH24:MI') AS created_at
 `;
 
@@ -277,10 +293,13 @@ function toVersion(row: Record<string, unknown>): CvVersion {
         id: Number(row.id),
         label: String(row.label),
         lang: row.lang === 'az' ? 'az' : 'en',
+        kind: row.kind === 'file' ? 'file' : 'generated',
         options: { ...DEFAULT_OPTIONS, ...(row.options as Partial<CvOptions>) },
         snapshot: row.snapshot as CvSnapshot,
         pdf_path: (row.pdf_path as string | null) ?? null,
+        docx_path: (row.docx_path as string | null) ?? null,
         is_active: Boolean(row.is_active),
+        is_public: Boolean(row.is_public),
         created_at: String(row.created_at),
     };
 }
@@ -313,14 +332,43 @@ export async function insertCvVersion(input: {
     lang: Lang;
     options: CvOptions;
     snapshot: CvSnapshot;
+    kind?: CvKind;
+    pdfPath?: string | null;
+    docxPath?: string | null;
+    isPublic?: boolean;
 }): Promise<number> {
     const rows = await query<{ id: string }>(`
-        INSERT INTO cv_versions (label, lang, options, snapshot)
-        VALUES ($1, $2, $3, $4)
+        INSERT INTO cv_versions (label, lang, kind, options, snapshot, pdf_path, docx_path, is_public)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         RETURNING id
-    `, [input.label, input.lang, JSON.stringify(input.options), JSON.stringify(input.snapshot)]);
+    `, [
+        input.label,
+        input.lang,
+        input.kind ?? 'generated',
+        JSON.stringify(input.options),
+        JSON.stringify(input.snapshot),
+        input.pdfPath ?? null,
+        input.docxPath ?? null,
+        input.isPublic ?? false,
+    ]);
 
     return Number(rows[0].id);
+}
+
+/**
+ * `/cv` arxivi: saytda göstərilməsi seçilmiş bütün versiyalar.
+ *
+ * Sıra SƏHİFƏNİN oxunma sırasıdır: əvvəl dil, sonra "əsas" CV, sonra ad.
+ * `created_at` ilə sıralamaq səhv olardı — on CV eyni gün idxal olunub, yəni
+ * tarix onları ayırd etmir, ad isə məqsədi deyir ("Backend", "Flutter").
+ */
+export async function listPublicCvVersions(): Promise<CvVersion[]> {
+    const rows = await query<Record<string, unknown>>(`
+        SELECT ${VERSION_COLUMNS} FROM cv_versions
+        WHERE is_public
+        ORDER BY lang, is_active DESC, label
+    `);
+    return rows.map(toVersion);
 }
 
 /**
@@ -351,4 +399,13 @@ export async function deleteCvVersion(id: number): Promise<void> {
 
 export async function setCvPdfPath(id: number, pdfPath: string | null): Promise<void> {
     await query('UPDATE cv_versions SET pdf_path = $2 WHERE id = $1', [id, pdfPath]);
+}
+
+export async function setCvDocxPath(id: number, docxPath: string | null): Promise<void> {
+    await query('UPDATE cv_versions SET docx_path = $2 WHERE id = $1', [id, docxPath]);
+}
+
+/** Arxivdə görünmə. `is_active`-dən ASILI DEYİL — izah `0005_cv_files.sql`-dədir. */
+export async function setCvPublic(id: number, isPublic: boolean): Promise<void> {
+    await query('UPDATE cv_versions SET is_public = $2 WHERE id = $1', [id, isPublic]);
 }

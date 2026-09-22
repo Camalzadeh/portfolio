@@ -1,9 +1,16 @@
 import DeleteButton from '@/components/admin/DeleteButton';
 import { listSettings } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
-import { readSettings } from '@/lib/site-settings';
+import { profilePhoto, readSettings } from '@/lib/site-settings';
 
-import { deleteSettingAction, saveCvAction, saveSettingAction, saveSocialsAction } from './actions';
+import {
+    deleteSettingAction,
+    removeProfilePhotoAction,
+    saveCvAction,
+    saveProfileAction,
+    saveSettingAction,
+    saveSocialsAction,
+} from './actions';
 
 // Parametrlər.
 //
@@ -21,7 +28,7 @@ import { deleteSettingAction, saveCvAction, saveSettingAction, saveSocialsAction
 // Xam redaktor QALIR — naməlum açar üçün yeganə yoldur və onu silmək paneli
 // gələcək parametrlər üçün yararsız edərdi.
 
-const KNOWN = new Set(['socials', 'cv']);
+const KNOWN = new Set(['socials', 'cv', 'profile']);
 
 export default async function SettingsPage({
     searchParams,
@@ -82,6 +89,73 @@ export default async function SettingsPage({
                     </p>
 
                     <button type="submit" className="adm-btn adm-btn-primary">Yaz</button>
+                </form>
+            </section>
+
+            {/* -------------------------------------------------------- portret */}
+            <section>
+                <h2 className="adm-h2 mb-3">Ana səhifədəki şəkil</h2>
+
+                <form action={saveProfileAction} className="adm-card space-y-3">
+                    <div className="flex flex-wrap items-start gap-4">
+                        {/* Saytda GÖRÜNƏN şəkil — yəni bazadakı dəyər, o boşdursa
+                            image-dəki defolt. Panel saytdan başqa şey göstərsə,
+                            "dəyişdim, amma dəyişmədi" sualı yaranır. */}
+                        <span className="shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={`/${profilePhoto(known)}`}
+                                alt={known.profile.alt ?? ''}
+                                className="h-28 w-28 rounded object-cover"
+                            />
+                            <span className="mt-1 block text-center font-mono text-[0.6875rem] text-ink-faint">
+                                {known.profile.photo ? 'bazadan' : 'defolt'}
+                            </span>
+                        </span>
+
+                        <div className="min-w-[16rem] flex-1 space-y-3">
+                            <div>
+                                <label className="adm-label" htmlFor="photo">Yeni şəkil</label>
+                                <input
+                                    id="photo" name="photo" type="file"
+                                    accept="image/jpeg,image/png,image/webp,image/avif"
+                                    className="adm-input"
+                                />
+                                <span className="adm-hint">
+                                    Boş buraxılsa mövcud şəkil QALIR — bu forma yalnız alt
+                                    mətni də yeniləyə bilir. Kvadrata yaxın şəkil seç:
+                                    saytda kvadrat çərçivəyə kəsilir. &laquo;Defolta
+                                    qaytar&raquo; yüklənmiş faylı silir və image-dəki
+                                    şəkli geri gətirir.
+                                </span>
+                            </div>
+
+                            <div>
+                                <label className="adm-label" htmlFor="alt">Alt mətn</label>
+                                <input
+                                    id="alt" name="alt" className="adm-input"
+                                    defaultValue={known.profile.alt ?? ''}
+                                    placeholder="Humbat Jamalov"
+                                />
+                                <span className="adm-hint">
+                                    Ekran oxuyucu və şəkil açılmayanda göstərilən mətn.
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <button type="submit" className="adm-btn adm-btn-primary">Yaz</button>
+                        {known.profile.photo && (
+                            <button
+                                type="submit"
+                                formAction={removeProfilePhotoAction}
+                                className="adm-btn"
+                            >
+                                Defolta qaytar
+                            </button>
+                        )}
+                    </div>
                 </form>
             </section>
 

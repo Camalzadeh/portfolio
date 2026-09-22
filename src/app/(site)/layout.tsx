@@ -1,3 +1,4 @@
+import ServiceWorkerRegistration from '@/components/site/ServiceWorkerRegistration';
 import SiteFooter from '@/components/site/SiteFooter';
 import SiteHeader from '@/components/site/SiteHeader';
 import { getTranslator } from '@/lib/lang';
@@ -37,6 +38,7 @@ export default async function SiteLayout({
                     work: t('nav.work'),
                     experience: t('nav.experience'),
                     academic: t('nav.academic'),
+                    sites: t('nav.sites'),
                     cv: t('nav.cv'),
                     search: t('nav.search'),
                     theme: t('nav.theme'),
@@ -56,6 +58,10 @@ export default async function SiteLayout({
             <main className="min-h-screen">{children}</main>
 
             <SiteFooter settings={settings} t={t} />
+
+            {/* Heç nə render etmir — service worker-i qeydiyyatdan keçirir.
+                Panel bu qrupda deyil, yəni ora düşmür. */}
+            <ServiceWorkerRegistration />
         </>
     );
 }

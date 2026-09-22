@@ -30,6 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         { url: `${BASE}/projects`, changeFrequency: 'monthly', priority: 0.8 },
         { url: `${BASE}/experience`, changeFrequency: 'monthly', priority: 0.8 },
         { url: `${BASE}/academic`, changeFrequency: 'monthly', priority: 0.6 },
+        // 2026-09-22-də əlavə olunan iki səhifə. `/cv` arxivdir (bütün
+        // variantlar), `/sites` isə canlı saytların siyahısı.
+        { url: `${BASE}/cv`, changeFrequency: 'monthly', priority: 0.7 },
+        { url: `${BASE}/sites`, changeFrequency: 'monthly', priority: 0.6 },
         ...items.map((item) => ({
             url: `${BASE}${item.href}`,
             // `updated_at` sütunu var, amma bu oxuma qatı onu gətirmir.

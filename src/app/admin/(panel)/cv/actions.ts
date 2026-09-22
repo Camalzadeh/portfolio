@@ -13,11 +13,13 @@ import {
     DEFAULT_OPTIONS,
     getCvVersion,
     insertCvVersion,
+    setCvDocxPath,
     setCvPdfPath,
+    setCvPublic,
     type CvOptions,
 } from '@/lib/cv-data';
 import { normaliseLang } from '@/lib/lang-shared';
-import { removeUpload, storeUpload } from '@/lib/media-store';
+import { removeUpload, storeDocument, storeUpload } from '@/lib/media-store';
 import { getSettings, PORTFOLIO_TAG } from '@/lib/portfolio-data';
 import { getExperience, getProjects, getCredentials } from '@/lib/site-data';
 import { readSettings } from '@/lib/site-settings';
@@ -138,9 +140,11 @@ export async function deleteCvVersionAction(formData: FormData): Promise<void> {
 /**
  * Brauzerdən çap edilmiş PDF-i versiyaya bağlayır.
  *
- * Server PDF YARATMIR (bax `0004_cv.sql`), ona görə fayl sahibin özündən
- * gəlir. Media anbarına düşür, yəni produksiyada onu Caddy verir — Node
- * 2 MB-lıq PDF ötürməməlidir.
+ * ⚠️ BU ARTIQ MƏCBURİ DEYİL. 2026-09-22-dən server həm PDF, həm DOCX yaradır
+ * (`cv-pdf.ts`, `cv-docx.ts`) və `/cv/download/<id>/<format>` onları sorğu
+ * anında verir. Yükləmə ƏVƏZLƏMƏ imkanı kimi qalır: sahib bir CV-ni Word-də
+ * əl ilə düzəltmək istəsə, faylı buraya qoyur və sayt generasiya edilənin
+ * yerinə onu göstərir (`route.ts`-də `stored` yoxlaması birincidir).
  */
 export async function attachCvPdfAction(formData: FormData): Promise<void> {
     await requireSession();
@@ -185,6 +189,73 @@ export async function removeCvPdfAction(formData: FormData): Promise<void> {
     const version = await getCvVersion(id);
     await setCvPdfPath(id, null);
     await removeUpload(version?.pdf_path ?? null);
+
+    updateTag(PORTFOLIO_TAG);
+    redirect(`/admin/cv/${id}?saved=1`);
+}
+
+/** Word variantını əl ilə yükləmək — PDF ilə eyni məntiq. */
+export async function attachCvDocxAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    try {
+        const file = formData.get('docx');
+        if (!(file instanceof File) || file.size === 0) {
+            throw new AdminError('Fayl seçilməyib.');
+        }
+
+        // ⚠️ `storeUpload`-un ağ siyahısında DOCX YOXDUR və olmamalıdır da: o
+        // siyahı saytda GÖSTƏRİLƏN media üçündür. Word faylı yalnız yüklənir,
+        // ona görə `storeDocument` işlənir və növ burada yoxlanılır.
+        const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        if (file.type !== DOCX) {
+            throw new AdminError('Yalnız .docx qəbul olunur.');
+        }
+
+        const previous = (await getCvVersion(id))?.docx_path ?? null;
+        const stored = await storeDocument(`cv-${id}`, file);
+        await setCvDocxPath(id, stored);
+        await removeUpload(previous);
+
+        updateTag(PORTFOLIO_TAG);
+    } catch (err) {
+        redirect(`/admin/cv/${id}?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect(`/admin/cv/${id}?saved=1`);
+}
+
+export async function removeCvDocxAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    const version = await getCvVersion(id);
+    await setCvDocxPath(id, null);
+    await removeUpload(version?.docx_path ?? null);
+
+    updateTag(PORTFOLIO_TAG);
+    redirect(`/admin/cv/${id}?saved=1`);
+}
+
+/**
+ * Arxivdə (`/cv`) görünmə.
+ *
+ * `is_active`-dən AYRIDIR: aktiv olan CV ana səhifədəki düymənin hədəfidir,
+ * arxivdə görünən isə istənilən sayda ola bilər. İkisini bir düymə etsək,
+ * sahib "on CV göstər, birini əsas say" deyə bilməzdi.
+ */
+export async function toggleCvPublicAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('id'));
+    if (!Number.isFinite(id)) return;
+
+    await setCvPublic(id, formData.get('value') === '1');
 
     updateTag(PORTFOLIO_TAG);
     redirect(`/admin/cv/${id}?saved=1`);

@@ -6,10 +6,13 @@ import {
     AdminError,
     deleteSetting,
     describeDbError,
+    listSettings,
     requireText,
     setSetting,
 } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
+import { removeUpload, storeUpload } from '@/lib/media-store';
+import { readSettings } from '@/lib/site-settings';
 
 export async function saveSettingAction(formData: FormData): Promise<void> {
     await requireSession();
@@ -92,6 +95,64 @@ export async function saveCvAction(formData: FormData): Promise<void> {
     } catch (err) {
         redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
     }
+
+    redirect('/admin/settings?saved=1');
+}
+
+// --- portret ------------------------------------------------------------------
+//
+// Şəkil FAYLDIR, yəni digər parametrlərdən fərqli olaraq iki yerə toxunur:
+// media anbarı (fayl) və `settings` (yol). Sıra vacibdir və aşağıda izah olunub.
+
+export async function saveProfileAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    try {
+        const alt = String(formData.get('alt') ?? '').trim();
+        const file = formData.get('photo');
+
+        const current = readSettings(
+            Object.fromEntries((await listSettings()).map((r) => [r.key, r.value])),
+        ).profile;
+
+        // Fayl seçilməyibsə bu, YALNIZ alt mətnin yenilənməsidir. Boş `<input
+        // type="file">` FormData-ya sıfır ölçülü fayl kimi gəlir — `size`
+        // yoxlanılmasa, hər "yaz" düyməsi şəkli silərdi.
+        const uploaded = file instanceof File && file.size > 0
+            ? await storeUpload('profile', file)
+            : null;
+
+        const photo = uploaded?.storagePath ?? current.photo;
+
+        const value: Record<string, string> = {};
+        if (photo) value.photo = photo;
+        if (alt) value.alt = alt;
+
+        await setSetting('profile', value);
+
+        // Köhnə fayl YENİ YOL BAZAYA DÜŞƏNDƏN SONRA silinir. Tərsi olsaydı və
+        // yazma yarıda qalsaydı, sayt mövcud olmayan fayla istinad edərdi.
+        if (uploaded && current.photo && current.photo !== uploaded.storagePath) {
+            await removeUpload(current.photo);
+        }
+    } catch (err) {
+        redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect('/admin/settings?saved=1');
+}
+
+export async function removeProfilePhotoAction(): Promise<void> {
+    await requireSession();
+
+    const current = readSettings(
+        Object.fromEntries((await listSettings()).map((r) => [r.key, r.value])),
+    ).profile;
+
+    // Əvvəl baza, sonra fayl — yuxarıdakı ilə eyni səbəb.
+    const { photo, ...rest } = current;
+    await setSetting('profile', rest);
+    await removeUpload(photo ?? null);
 
     redirect('/admin/settings?saved=1');
 }

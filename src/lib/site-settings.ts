@@ -15,9 +15,39 @@
 export interface SiteSettings {
     socials: { linkedin?: string; github?: string; email?: string };
     cv: { en?: string; az?: string };
+    /**
+     * Ana səhifədəki portret.
+     *
+     * ⚠️ BU AÇAR NİYƏ VAR. Şəkil əvvəl `public/IMG_8616.jpg` idi və 2026-09-21-də
+     * saytın yenidən qurulması onu hero-dan çıxardı — fayl repoda qaldı, amma
+     * heç bir yerdən çağırılmırdı (2.7 MB ölü yük). Geri qaytarmağın iki yolu
+     * vardı: yenə kodda sabit yol, ya da baza. Sabit yol şəkli dəyişdirməyi
+     * hər dəfə commit + deploy-a çevirir, ona görə BAZADADIR.
+     *
+     * `photo` media anbarına nisbi yoldur (`media/…`), yəni fayl paneldən
+     * yüklənir və Caddy verir. Boş olsa hero şəkilsiz qalır — səhifə sınmır.
+     */
+    profile: { photo?: string; alt?: string };
 }
 
-export const EMPTY_SETTINGS: SiteSettings = { socials: {}, cv: {} };
+export const EMPTY_SETTINGS: SiteSettings = { socials: {}, cv: {}, profile: {} };
+
+/**
+ * Baza boş olanda işlənən portret — image-in içindəki fayl.
+ *
+ * NİYƏ DEFOLT VAR. Baza yalnız hostdadır: defolt olmasaydı, yerli inkişafda və
+ * yeni qurulan mühitdə ana səhifə şəkilsiz qalardı və "niyə görünmür"
+ * sualının cavabı hər dəfə yenidən axtarılardı.
+ *
+ * Fayl 640×640, 83 KB-dır. Əvvəlki `IMG_8616.jpg` 2.7 MB idi və heç bir yerdən
+ * çağırılmırdı — image-də ölü yük kimi qalmışdı.
+ */
+export const DEFAULT_PROFILE_PHOTO = 'profile.jpg';
+
+/** Saytda göstəriləsi portretin yolu. Bazadakı dəyər defoltu ƏVƏZLƏYİR. */
+export function profilePhoto(settings: SiteSettings): string {
+    return settings.profile.photo || DEFAULT_PROFILE_PHOTO;
+}
 
 /**
  * Bazadan gələn xam `settings` sətirlərini gözlənilən formaya salır.
@@ -36,5 +66,5 @@ export function readSettings(raw: Record<string, unknown>): SiteSettings {
         );
     };
 
-    return { socials: obj(raw.socials), cv: obj(raw.cv) };
+    return { socials: obj(raw.socials), cv: obj(raw.cv), profile: obj(raw.profile) };
 }

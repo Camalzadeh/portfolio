@@ -86,6 +86,19 @@ export async function storeUpload(itemId: string, file: File): Promise<StoredFil
         );
     }
 
+    return { storagePath: await persist(itemId, file), kind };
+}
+
+/**
+ * Faylı diskə yazır və bazaya yazılası yolu qaytarır.
+ *
+ * `storeUpload`-dan AYRILIB, çünki hər yüklənən fayl `media` cədvəlinin sətri
+ * deyil: CV-nin Word variantı birbaşa `cv_versions.docx_path`-a yazılır və
+ * onun `MediaKind`-i yoxdur (növlər siyahısı `media` cədvəlinin CHECK
+ * məhdudiyyətinə bağlıdır — ora `doc` əlavə etmək miqrasiya tələb edərdi və
+ * heç bir şeyi yaxşılaşdırmazdı).
+ */
+async function persist(itemId: string, file: File): Promise<string> {
     // Qovluq elementin id-si ilə adlanır. Element silinəndə faylları bir
     // yerdə qalır — bu, qəsdəndir: sətir kaskadla gedir, fayl isə qalır və
     // səhvən silinmiş element bərpa oluna bilir.
@@ -101,7 +114,20 @@ export async function storeUpload(itemId: string, file: File): Promise<StoredFil
     const bytes = Buffer.from(await file.arrayBuffer());
     await writeFile(path.join(dir, name), bytes);
 
-    return { storagePath: `media/${itemId}/${name}`, kind };
+    return `media/${itemId}/${name}`;
+}
+
+/** CV-nin Word variantı. Ölçü həddi `storeUpload` ilə eynidir. */
+export async function storeDocument(itemId: string, file: File): Promise<string> {
+    if (!file || file.size === 0) throw new AdminError('Fayl seçilməyib.');
+
+    if (file.size > MAX_BYTES) {
+        throw new AdminError(
+            `Fayl ${(file.size / 1024 / 1024).toFixed(1)} MB-dır, hədd 16 MB.`,
+        );
+    }
+
+    return persist(itemId, file);
 }
 
 /**

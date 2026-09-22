@@ -298,9 +298,87 @@
         text-underline-offset: 3px;
     }
 
+    /* --- canlı saytlar ---------------------------------------------------- */
+
+    /* Kartların bir-bir görünməsi. Səhifə SERVER komponentidir, yəni burada
+     * JavaScript yoxdur — gecikməni hər kart öz `animation-delay`-i ilə alır.
+     *
+     * `both` vacibdir: onsuz kart animasiya başlayana qədər TAM GÖRÜNƏN olur
+     * və sonra birdən yoxa çıxıb yenidən qalxır. `both` başlanğıc vəziyyəti
+     * əvvəlcədən tətbiq edir. */
+    @keyframes reveal-up {
+        from { opacity: 0; transform: translateY(12px); }
+        to   { opacity: 1; transform: none; }
+    }
+
+    .reveal { animation: reveal-up .5s cubic-bezier(.2, .7, .3, 1) both; }
+
+    .site-card {
+        display: block;
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        background: var(--paper-raised);
+        transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .site-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--rule-strong);
+        box-shadow: var(--shadow-card);
+    }
+
+    /* "İşləyir" nişanı. Ölçülmüş bir vəziyyət DEYİL — sayt siyahısı statikdir,
+     * nöqtə isə yalnız bölmənin adını ("canlı saytlar") təkrarlayır. Ona görə
+     * `aria-hidden`-dir: ekran oxuyucuya yalan məlumat verməməlidir. */
+    .live-dot {
+        display: inline-block;
+        width: .375rem;
+        height: .375rem;
+        border-radius: 9999px;
+        background: var(--ok);
+        animation: live-pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes live-pulse {
+        0%, 100% { opacity: 1; }
+        50%      { opacity: .3; }
+    }
+
+    /* Hərəkətə həssaslıq. Yuxarıda, `base` qatında qlobal qayda var və o,
+     * animasiyanın MÜDDƏTİNİ .01ms edir — yəni `.reveal` onsuz da sıçramır.
+     *
+     * Bu blok iki şeyi ayrıca bağlayır: təkrarlanan nəbz (qlobal qayda
+     * `iteration-count: 1` qoyur, yəni nöqtə bir dəfə sönüb yanır — həmin bir
+     * dəfə də lazımsızdır) və kartın hover-də yerindən tərpənməsi. */
+    @media (prefers-reduced-motion: reduce) {
+        .reveal { animation: none; }
+        .live-dot { animation: none; }
+        .site-card { transition: none; }
+        .site-card:hover { transform: none; }
+    }
+
     /* --- xronologiya ------------------------------------------------------ */
 
-    .timeline { position: relative; }
+    /* ⚠️ DESKTOPDA TARİXLƏR XƏTTİN ÜSTÜNƏ DÜŞÜRDÜ (tapıldı 2026-09-22).
+     *
+     * Səbəb ÜÇ ölçünün üç ayrı yerdə yazılması idi: sütunun eni Tailwind
+     * sinfində (`md:grid-cols-[8.5rem_1fr]`), xəttin yeri burada
+     * (`left: 8.5rem`), nöqtənin yeri isə JSX-də (`md:left-[8.25rem]`) — və
+     * üçü də EYNİ 8.5rem-i göstərirdi. Sütun 0–8.5rem arasıdır və mətn
+     * `text-right`-dir, yəni tarixin son hərfi ilə xətt eyni piksellə bitirdi;
+     * nöqtə (eni .5rem) isə 8.25–8.75rem arasını tutub hərflərin üstünə düşürdü.
+     *
+     * Mobildə görünmürdü, çünki orada xətt `left: 0`-dadır — ona görə telefonda
+     * düzgün, kompüterdə pozuq idi.
+     *
+     * İNDİ BİR MƏNBƏ VAR. Sütunun eni, boşluq və xəttin yeri bu üç dəyişəndən
+     * çıxır; xətt boşluğun ORTASINDADIR, yəni tarixlə arasında 1rem qalır.
+     * Rəqəmi dəyişmək istəyən yalnız `--tl-col`-a toxunur. */
+    .timeline {
+        --tl-col: 8.5rem;                                 /* tarix sütunu */
+        --tl-gap: 2rem;                                   /* sütunlar arası */
+        --tl-line: calc(var(--tl-col) + var(--tl-gap) / 2);
+        position: relative;
+    }
     .timeline::before {
         content: "";
         position: absolute;
@@ -310,5 +388,30 @@
         width: 1px;
         background: var(--rule);
     }
-    @media (min-width: 768px) { .timeline::before { left: 8.5rem; } }
+
+    .timeline-row { position: relative; }
+
+    .timeline-dot {
+        position: absolute;
+        top: .5rem;
+        left: -1.75rem;      /* mobil: `ol`-un pl-6 paddingindən kənarda, xəttin üstündə */
+        width: .5rem;
+        height: .5rem;
+        border-radius: 9999px;
+        border: 1px solid var(--rule-strong);
+        background: var(--paper);
+    }
+
+    @media (min-width: 768px) {
+        .timeline::before { left: var(--tl-line); }
+
+        .timeline-row {
+            display: grid;
+            grid-template-columns: var(--tl-col) 1fr;
+            gap: var(--tl-gap);
+        }
+
+        /* Nöqtə xəttin ÜSTÜNDƏ mərkəzlənir: eni .5rem, deməli yarısı qədər sola. */
+        .timeline-dot { left: calc(var(--tl-line) - .25rem); }
+    }
 }

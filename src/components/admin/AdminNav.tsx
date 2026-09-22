@@ -50,6 +50,7 @@ export default function AdminNav({ badges }: { badges: NavBadges }) {
             title: `${badges.keysMissingAz} açarın AZ qarşılığı yoxdur`,
         },
         { href: '/admin/cv', label: 'CV' },
+        { href: '/admin/sites', label: 'Saytlar' },
         { href: '/admin/settings', label: 'Parametrlər' },
     ];
 

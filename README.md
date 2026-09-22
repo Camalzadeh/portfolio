@@ -63,9 +63,14 @@ src/
     ├── portfolio-data.ts   # legacy read layer, still used by the panel
     ├── admin-data.ts       # every read and write the PANEL makes
     ├── auth.ts             # password hashing and the session cookie
-    └── media-store.ts      # uploaded files on disk
+    ├── media-store.ts      # uploaded files on disk
+    ├── sites-data.ts       # the `/sites` list
+    ├── cv-pdf.ts           # CV -> PDF (pdf-lib, no layout engine)
+    ├── cv-docx.ts          # CV -> Word
+    └── text-case.ts        # uppercase that knows about `i` -> `İ`
+src/fonts/          # Inter, subset — embedded in generated PDFs
 db/migrations/      # numbered .sql files, applied in order
-scripts/            # migrate, import, verify
+scripts/            # migrate, import, verify; plus two Python one-shots
 ```
 
 **The public site ships two client components: the header and the search panel.** Everything
@@ -85,6 +90,11 @@ with the component that called it.
 
 **No ORM.** Queries are hand-written SQL through `pg`. The application is meant to run in a
 small memory budget, and a query engine binary is a large fraction of that budget.
+
+**Four runtime dependencies**, and three of them arrived together on 2026-09-22 when generated
+CVs had to exist as files: `pg`, then `pdf-lib` + `@pdf-lib/fontkit` (PDF) and `docx` (Word).
+All four are plain JavaScript — no native module, no wasm, nothing that has to be compiled for
+the image's architecture. The reasoning, including what was turned down, is under [CV](#cv).
 
 ### Reads are cached, not the render
 
@@ -140,6 +150,31 @@ Three things were removed and each had a measured cost:
 `button { all: unset }` is also gone. Tailwind's preflight already neutralises button styling;
 the reset additionally removed focus outlines, so keyboard users had no visible focus anywhere
 on the site. `:focus-visible` now draws one.
+
+The wordmark is preceded by the **HJ monogram** (`components/site/Logo.tsx`): the "H" in text
+colour, the "J" in the accent, so it needs no dark variant. It is drawn as paths, not `<text>` —
+a tab icon, a home-screen icon and an `og:image` are rendered outside the browser's font system,
+where `<text>` gets whatever font is lying around, or nothing.
+
+#### The timeline overlapped its own dates on desktop
+
+Found 2026-09-22, and the cause is worth recording because it is a shape that recurs. One
+measurement lived in three places:
+
+| | |
+|---|---|
+| column width | `md:grid-cols-[8.5rem_1fr]` in two page files |
+| the vertical rule | `left: 8.5rem` in `globals.css` |
+| the dot | `md:left-[8.25rem]` in the same two page files |
+
+The column is 0–8.5rem and its text is right-aligned, so a date ended on exactly the pixel the
+rule occupied, and the dot (0.5rem wide) sat on the last characters. On mobile the rule is at
+`left: 0`, which is why the page looked correct on a phone and broken on a laptop — the reported
+symptom exactly.
+
+The three numbers are now one: `.timeline` declares `--tl-col` and `--tl-gap`, derives
+`--tl-line` as the **middle of the gutter**, and `.timeline-row` / `.timeline-dot` read them.
+Changing the column width is now one edit, and the date has a full 1rem of clearance.
 
 ### Language
 
@@ -269,12 +304,43 @@ otherwise "the CV I sent you" and "the CV at that link" stop being the same docu
 notices. The price is that a version goes stale; making a fresh one is a button, and the old one
 stays.
 
-**The server does not produce the PDF.** The CV page is HTML and the browser's print dialog
-writes the PDF. `@react-pdf/renderer` would have worked (~20 MB) but would be a second runtime
-dependency after `pg`; Puppeteer adds 300 MB to the image and ~200 MB at render time against a
-192 MB ceiling. So the owner prints, then uploads the file back to the version — the site links
-it directly, and Caddy serves it from the media volume. With no file attached the site offers
-the print page instead.
+**The server now produces both the PDF and the Word file** — `/cv/download/<id>/pdf` and
+`/cv/download/<id>/docx`, rendered from the frozen snapshot on request, stored nowhere.
+
+This reverses the decision written at the top of `0004_cv.sql`, and the reason is worth keeping.
+That decision was "the owner prints the HTML page and uploads the result", which costs two manual
+steps per generated CV; the step that gets forgotten leaves a half-published CV on the site. The
+requirement changed on 2026-09-22 to "every generated CV must exist in both formats", and a
+manual step cannot satisfy it.
+
+The rejected options are still rejected for the same reasons: Puppeteer adds 300 MB to the image
+and ~200 MB at render time against a 192 MB ceiling, and `@react-pdf/renderer` brings a wasm
+layout engine. What was taken instead is **`pdf-lib`** — plain JavaScript, no native module, no
+wasm — and **`docx`**, which writes the Word file directly. Neither has a layout engine, so line
+breaking and page breaks are written out by hand in `src/lib/cv-pdf.ts`. A CV is a heading, a
+row and a bullet; that price is payable.
+
+⚠️ **The PDF embeds a font, and it has to.** The standard PDF fonts are WinAnsi-encoded and do
+not contain `ə`, `ğ`, `ı` or `ş` — an Azerbaijani CV would come out with holes in it. `src/fonts/`
+holds Inter subset to the characters this site can produce (~65 KB per weight, down from 410 KB;
+`scripts/fonts.py` rebuilds them and refuses to run if a letter is missing from the source). A
+character outside that subset renders blank rather than failing, which is the one thing to
+remember before putting Cyrillic or Greek in a CV.
+
+⚠️ **`src/fonts/` does not reach the standalone output on its own.** Next traces `import`s, not
+`readFile` paths, so the Dockerfile copies it explicitly. Remove that line and PDFs fail with
+ENOENT **in production only** — development keeps working.
+
+The Word file names Calibri and embeds nothing: DOCX resolves fonts on the machine that opens it,
+every Word install has Calibri, and none has Inter. The source CVs are set in Calibri too.
+
+Uploading a PDF or DOCX to a version still works and now means *replace*: if a file is attached,
+the site serves it instead of the generated one.
+
+**Section headings go through `upperCase(text, lang)`, not `toUpperCase()`.** Measured on Node 24:
+`'Təhsil'.toUpperCase()` is `TƏHSIL`, which is wrong in Azerbaijani; `toLocaleUpperCase('az')`
+gives `TƏHSİL`. The site hits the same trap in CSS and solves it with `<html lang>`; a generated
+document has no CSS.
 
 **One active version per language is a database rule**, a partial unique index on
 `(lang) WHERE is_active`, not application code. Activating is two updates — turn the old one
@@ -286,9 +352,89 @@ or none, while the site expects exactly one row.
 because 27 of the 37 items are academic. A CV for a backend role should not open with
 "Olympiad".
 
+### The archive
+
+`/cv` lists every CV marked public. It exists because the owner does not keep one CV — there are
+seventeen, one per role, and a Flutter team and a backend team do not read the same page. They
+live in the same table as generated versions (`kind = 'file'`), so the site sorts and renders one
+list instead of merging two.
+
+**Which ones appear is a database decision, not a code one.** `scripts/import-cvs.mjs` loads all
+seventeen with `is_public = false` except the one the owner named best, and the panel toggles the
+rest. See `db/README.md` for why `is_active` and `is_public` are separate columns.
+
+`/cv/download/<id>/<format>` takes either a language code (`en`, `az` → the active version) or a
+version number. A numbered request is refused unless that version is public or active — otherwise
+counting upwards would hand out CVs still being prepared in the panel.
+
 ⚠️ `public/cv/` and the `/cv/[lang]` route share an address space. Next serves the static file
-first, so `/cv/Humbat Jamalov.pdf` is a file and `/cv/en` is a page. Dropping a file named
-`en.pdf` in there would hide the page.
+first, so `/cv/humbat-jamalov-backend.pdf` is a file and `/cv/en` is a page. Dropping a file named
+`en.pdf` in there would hide the page. `/cv` itself is a page and lives in the `(site)` group, so
+it carries the site chrome; `/cv/[lang]` deliberately does not, because it is a document meant for
+printing.
+
+## Live sites
+
+`/sites` lists what is running: InMyTime, Maktap, KDC, Research Assistant, AstemLab and this
+site. Rows come from the `sites` table and are edited at `/admin/sites` — order, description in
+both languages, stack, and whether the row is shown at all.
+
+**The animation is CSS.** The page is a server component and ships no JavaScript; cards fade up
+one after another using `animation-delay` set inline, because the number of rows comes from the
+database and Tailwind's arbitrary values have to be known at build time.
+
+`prefers-reduced-motion` switches all of it off — the global rule in `globals.css` shortens
+animations, and the block next to `.site-card` also stops the pulsing dot from looping and the
+card from moving on hover.
+
+Two rows carry a `note`: `upstream` (the engine under Research Assistant is not ours) and
+`vercel` (AstemLab left this server). Those two strings are translated; anything else written in
+the panel is shown as typed, because a page that breaks on an unknown note is worse than one that
+shows it untranslated.
+
+## Installable on a phone
+
+The site is a minimal PWA. Chrome shows "Install app" only when all of these hold, and before
+2026-09-22 the first two were missing — which is why the owner tried and saw nothing:
+
+| | |
+|---|---|
+| `manifest.webmanifest` | `src/app/manifest.ts` — name, `start_url`, `display: standalone` |
+| icons ≥ 192 and 512 px, PNG | `public/icons/` — **SVG does not count** for this check |
+| a service worker with a `fetch` handler | `public/sw.js` |
+| HTTPS | Caddy |
+
+**It does not work offline, on purpose.** Pages are rendered per request from the database, so a
+cached page starts lying within hours — a stale CV, a project that no longer exists. The worker
+serves `/offline` when navigation fails and caches nothing else except `/_next/static/`, whose
+filenames are content-hashed and therefore cannot go stale. `/admin`, `/api` and `/media` are
+never cached: the panel is one person's login, and media is megabytes of PDF.
+
+The worker registers **in production only** — under `next dev`, cache-first on `/_next/static/`
+would serve stale modules after every edit. Testing it means building the image and running it,
+not `npm run dev`.
+
+Icons are generated by `scripts/icons.py` from the same geometry as `src/components/site/Logo.tsx`
+and `src/app/icon.svg`. Three files, one shape: a browser tab cannot call a React component and a
+manifest will not take an SVG, so the monogram is written out three times and the script keeps
+them identical. The maskable icon is a fourth rendering at 62% — Android crops to a mask and
+anything near the edge is lost.
+
+## The portrait
+
+The photo on the home page comes from `settings.profile` in the database and is uploaded at
+`/admin/settings`. When the key is empty the site falls back to `public/profile.jpg`, so a fresh
+database is never a missing face, and "Revert to default" in the panel deletes the upload and
+brings that file back.
+
+It was worth doing because of how it broke: the photo used to be `public/IMG_8616.jpg`, hard-coded
+in the old home page. The 2026-09-21 rebuild dropped the hero that used it and nothing else
+referenced it, so a 2.7 MB file sat in every image for a day doing nothing. The replacement is
+640×640 and 83 KB.
+
+`next/image` is not used, here or in the panel. The optimiser decodes images inside the serving
+process and the container ceiling is 192 MB; the file is served by Caddy from `/media/…` anyway.
+Width and height are set on the tag so the layout does not jump while it loads.
 
 ## Content
 
@@ -320,10 +466,16 @@ on any difference it was not told to expect.
 | `npm run build` | production build (no database needed) |
 | `npm run db:migrate` | apply pending migrations |
 | `npm run db:import` | load content from JSON; `--dry-run` to preview |
+| `npm run db:import-cvs` | load `db/cv-archive.json` into `cv_versions`; `--dry-run` to preview |
 | `npm run db:verify` | check the database against the legacy JSON |
 | `npm run data:aggregate` | regenerate `src/data/*.json` from `public/fixed_data/` |
 | `npm run admin:hash` | hash an admin password for `ADMIN_PASSWORD_HASH` |
 | `npm run lint` | eslint |
+| `python scripts/icons.py` | regenerate the PNG icons from the monogram |
+| `python scripts/fonts.py <Inter zip>` | rebuild the subset fonts the PDF embeds |
+
+The last two are Python because they need Pillow and fontTools and run **once, by hand**, when
+the logo or the character set changes. Their output is committed; the image has no Python in it.
 
 ## Adding a migration
 

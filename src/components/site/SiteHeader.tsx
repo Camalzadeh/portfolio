@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import CommandSearch from '@/components/site/CommandSearch';
+import Logo from '@/components/site/Logo';
 import { LANG_COOKIE, type Lang } from '@/lib/lang-shared';
 
 // Saytın brauzerə gedən İKİ komponentindən biri (digəri axtarış paneli).
@@ -16,6 +17,7 @@ export interface HeaderLabels {
     work: string;
     experience: string;
     academic: string;
+    sites: string;
     cv: string;
     search: string;
     theme: string;
@@ -31,10 +33,15 @@ export interface HeaderLabels {
     searchMatchedTag: string;
 }
 
+// Naviqasiya. `/cv` BURADADIR, `/#cv` deyil — əvvəl başlıqdakı CV düyməsi ana
+// səhifənin bir bölməsinə sürüşdürürdü, yəni başqa səhifədən basanda əvvəl
+// ana səhifə yüklənirdi. İndi CV-nin öz səhifəsi var (bütün variantlar orada).
 const NAV = [
     { href: '/projects', key: 'work' as const },
     { href: '/experience', key: 'experience' as const },
     { href: '/academic', key: 'academic' as const },
+    { href: '/sites', key: 'sites' as const },
+    { href: '/cv', key: 'cv' as const },
 ];
 
 export default function SiteHeader({ labels, lang }: { labels: HeaderLabels; lang: Lang }) {
@@ -96,9 +103,13 @@ export default function SiteHeader({ labels, lang }: { labels: HeaderLabels; lan
         <>
             <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur-[2px]">
                 <div className="wrap flex h-16 items-center justify-between gap-4">
-                    <Link href="/" className="group flex items-baseline gap-3">
+                    {/* Loqo + ad. `items-center`-dir, `items-baseline` deyil:
+                        SVG-nin baseline-ı yoxdur və köhnə düzülüşdə monoqram
+                        yazıdan bir neçə piksel aşağı düşürdü. */}
+                    <Link href="/" className="group flex items-center gap-2.5">
+                        <Logo className="h-6 w-6 shrink-0 text-ink transition-colors group-hover:text-accent" />
                         <span className="display text-lg tracking-tight">Humbat Jamalov</span>
-                        <span className="meta hidden sm:inline">engineer</span>
+                        <span className="meta ml-1 hidden sm:inline">engineer</span>
                     </Link>
 
                     <nav className="hidden items-center gap-1 md:flex">
@@ -116,12 +127,6 @@ export default function SiteHeader({ labels, lang }: { labels: HeaderLabels; lan
                                 {labels[item.key]}
                             </Link>
                         ))}
-                        <Link
-                            href="/#cv"
-                            className="rounded-sm px-3 py-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
-                        >
-                            {labels.cv}
-                        </Link>
                     </nav>
 
                     <div className="flex items-center gap-1">
@@ -198,9 +203,6 @@ export default function SiteHeader({ labels, lang }: { labels: HeaderLabels; lan
                                     {labels[item.key]}
                                 </Link>
                             ))}
-                            <Link href="/#cv" className="py-3 text-sm text-ink">
-                                {labels.cv}
-                            </Link>
                             <div className="flex items-center gap-2 border-t border-rule py-3 sm:hidden">
                                 <span className="meta">{labels.language}</span>
                                 {(['en', 'az'] as const).map((code) => (

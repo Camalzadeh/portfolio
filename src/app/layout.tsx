@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Source_Serif_4 } from 'next/font/google';
 import { cookies } from 'next/headers';
 
@@ -71,6 +71,22 @@ export const metadata: Metadata = {
     // qaytarırdı, yəni axtarış motoru mövcud olmayan səhifələri indeksləyə
     // bilirdi. Birinci problem burada, ikincisi `not-found.tsx`-də həll olunur.
     robots: { index: true, follow: true },
+};
+
+// `themeColor` METADATA-DA YOX, `viewport`-dadır.
+//
+// Next 14-dən sonra `metadata.themeColor` köhnəlib və qurma zamanı xəbərdarlıq
+// verir; dəyər eyni yerə (`<meta name="theme-color">`) çıxır. Bu teq telefonda
+// brauzerin yuxarı zolağını boyayır və sayt "tətbiq kimi" açılanda status
+// zolağının rəngini təyin edir — yəni PWA-nın görünən hissəsidir.
+//
+// İki variant verilir, çünki sayt hər iki temada işləyir və tək rəng yarısında
+// yanlış olardı.
+export const viewport: Viewport = {
+    themeColor: [
+        { media: '(prefers-color-scheme: light)', color: '#fbfaf8' },
+        { media: '(prefers-color-scheme: dark)', color: '#131215' },
+    ],
 };
 
 // Temanı İLK BOYAMADAN ƏVVƏL qoyan skript.

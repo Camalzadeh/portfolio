@@ -9,13 +9,17 @@
     "lint": "eslint",
     "db:migrate": "node scripts/migrate.mjs",
     "db:import": "node scripts/import-json.mjs",
+    "db:import-cvs": "node scripts/import-cvs.mjs",
     "db:verify": "node scripts/verify-data-parity.mjs",
     "data:aggregate": "node scripts/init.js",
     "admin:hash": "node scripts/hash-password.mjs"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "caniuse-lite": "^1.0.30001770",
+    "docx": "^9.7.1",
     "next": "16.1.6",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.13.1",
     "react": "19.2.3",
     "react-dom": "19.2.3"

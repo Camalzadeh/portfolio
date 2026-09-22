@@ -13,7 +13,9 @@ PostgreSQL 18. Schema in [`migrations/`](migrations/), applied by
 | `media` | files and links attached to an item |
 | `item_translations` | per-language title and description |
 | `ui_translations` | interface strings |
-| `settings` | odds and ends: socials, CV metadata |
+| `settings` | odds and ends: socials, the portrait, CV metadata |
+| `cv_versions` | every generated CV plus the owner's own CV files |
+| `sites` | the live sites listed at `/sites` |
 
 ## Three decisions that will look odd later
 
@@ -119,7 +121,53 @@ or none, and the site reads exactly one. The updates run in a transaction and in
 reversed, they hit the index.
 
 `pdf_path` is checked to start with `media/`. Rows under `fixed_data/` are repository files and
-the panel must never point a deletable record at one.
+the panel must never point a deletable record at one. **0005 widened that check** — see below.
+
+### 0005_cv_files.sql
+
+0004 answered one question: *which version is live in this language*. 2026-09-22 added a second
+one that turned out to be larger: the owner keeps **seventeen** CVs, one per role — Flutter,
+Backend, Java, AI, and so on — and all of them belong on the site, each as both PDF and Word.
+
+Three columns carry it:
+
+| Column | Why |
+|---|---|
+| `kind` | `generated` (content in `snapshot`, documents rendered on request) or `file` (content is the uploaded document, `snapshot` holds only name and role) |
+| `is_public` | appears in the `/cv` archive — **any number of rows** |
+| `docx_path` | the Word file, same rules as `pdf_path` |
+
+**`is_active` and `is_public` are different questions** and one column cannot answer both.
+`is_active` is "this is *the* CV in this language" and is capped at one row by 0004's partial
+index; `is_public` is "show it in the archive". The owner wants ten CVs listed and one of them
+treated as the main one.
+
+**The path check now also accepts `cv/…`.** The second source of documents is `public/cv/` —
+files that ship inside the image. Putting them in the media volume instead would mean every
+fresh environment (local development, a restored host) starts with an archive of dead links.
+The deletion guard was never the CHECK anyway: `isManagedPath()` in `media-store.ts` only ever
+deletes `media/…`, so widening the constraint does not make repository files deletable.
+
+`cv_versions_file_has_document` rejects a `file` row with neither document. A row with a label
+and nothing behind it looks like a CV on the site and 404s when clicked.
+
+### 0006_sites.sql
+
+One table, `sites`, behind `/sites`.
+
+**Not a new `items.type`.** `items` carries tags, translations, media, a detail page and a
+search index; a site is an address, one sentence and a list of technologies. As an item, every
+row would have ten empty columns and a detail page nobody opens.
+
+**Not a `settings` key either.** A JSON array is edited in the panel as raw JSON, and that is
+exactly the failure 0003 fixed with structured forms.
+
+**The description is two columns (`tagline_en`, `tagline_az`), not a `translations` join.** One
+sentence per row does not justify a join and three queries.
+
+`sort_order` exists because the order is the owner's ("inmytime first, then maktap, then kdc"),
+and neither a date nor a name can express that. Seed rows are spaced 10 apart so a new site can
+be slotted between two existing ones without renumbering.
 
 ## Importing content
 
@@ -127,6 +175,24 @@ the panel must never point a deletable record at one.
 npm run db:import -- --dry-run   # report only, no database needed
 npm run db:import                # write
 ```
+
+### The CV archive
+
+```bash
+npm run db:import-cvs -- --dry-run
+npm run db:import-cvs
+```
+
+Reads `db/cv-archive.json`, which maps each of the owner's existing CVs to its PDF and DOCX
+under `public/cv/`. It is **re-runnable**: a `file` row with the same label and language is
+updated, not duplicated, because renaming a file means running the import again and that must
+not produce a second "Backend" row.
+
+It checks that every listed file exists **before** opening a connection — a missing file would
+otherwise become a row that looks fine in the panel and 404s on the site.
+
+`is_public` is only set when the row is created. Once the owner has chosen to show a CV, a later
+import must not hide it again: that choice belongs to the owner, not to the manifest.
 
 The dry run is not optional in spirit. The source JSON has several traps and the report names
 each one:

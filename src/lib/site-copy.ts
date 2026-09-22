@@ -37,6 +37,7 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'nav.experience':  { en: 'Experience',  az: 'Təcrübə' },
     'nav.academic':    { en: 'Credentials', az: 'Akademik' },
     'nav.cv':          { en: 'CV',          az: 'CV' },
+    'nav.sites':       { en: 'Sites',       az: 'Saytlar' },
     'nav.search':      { en: 'Search',      az: 'Axtarış' },
     'nav.theme':       { en: 'Theme',       az: 'Tema' },
     'nav.language':    { en: 'Language',    az: 'Dil' },
@@ -86,6 +87,37 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'cv.download':     { en: 'Download PDF',      az: 'PDF yüklə' },
     'cv.updated':      { en: 'Updated',           az: 'Yeniləndi' },
     'cv.missing':      { en: 'Not published yet', az: 'Hələ dərc edilməyib' },
+
+    // --- CV arxivi ----------------------------------------------------------
+    'cv.archive':      { en: 'All versions',     az: 'Bütün variantlar' },
+    'cv.archive_title': { en: 'CV',              az: 'CV' },
+    'cv.archive_lede': {
+        en: 'One CV per role, because a Flutter team and a backend team do not read the same page. Every version is here in both PDF and Word.',
+        az: 'Hər sahə üçün ayrı CV — Flutter komandası ilə backend komandası eyni səhifəni oxumur. Hər variant həm PDF, həm Word formatındadır.',
+    },
+    'cv.pdf':          { en: 'PDF',              az: 'PDF' },
+    'cv.docx':         { en: 'Word',             az: 'Word' },
+    'cv.primary':      { en: 'main',             az: 'əsas' },
+    'cv.lang_en':      { en: 'English',          az: 'İngiliscə' },
+    'cv.lang_az':      { en: 'Azerbaijani',      az: 'Azərbaycanca' },
+    'cv.empty':        { en: 'No CV published yet.', az: 'Hələ dərc edilmiş CV yoxdur.' },
+
+    // --- saytlar ------------------------------------------------------------
+    'sites.title':     { en: 'Live sites',       az: 'Canlı saytlar' },
+    'sites.lede': {
+        en: 'Everything below is running right now, most of it on one server I set up and maintain.',
+        az: 'Aşağıdakıların hamısı bu an işləyir — böyük hissəsi qurduğum və saxladığım bir serverdə.',
+    },
+    'sites.visit':     { en: 'Open',             az: 'Aç' },
+    'sites.stack':     { en: 'Stack',            az: 'Texnologiya' },
+    'sites.note_upstream': {
+        en: 'the engine underneath is not my code',
+        az: 'altındakı mühərrik mənim kodum deyil',
+    },
+    'sites.note_vercel': {
+        en: 'on Vercel, not my server',
+        az: 'Vercel-də, mənim serverimdə deyil',
+    },
 
     'contact.title':   { en: 'Get in touch',   az: 'Əlaqə' },
     'contact.lede':    { en: 'The fastest way to reach me is email.', az: 'Ən sürətli yol e-poçtdur.' },

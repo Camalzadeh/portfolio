@@ -6,7 +6,7 @@ import { getActiveCvVersion } from '@/lib/cv-data';
 import { getTranslator } from '@/lib/lang';
 import { getSettings } from '@/lib/portfolio-data';
 import { cardText, detailString, formatDate, getCredentials, getHomeData } from '@/lib/site-data';
-import { readSettings } from '@/lib/site-settings';
+import { profilePhoto, readSettings } from '@/lib/site-settings';
 
 // Ana səhifə. SERVER komponentidir — brauzerə bu səhifədən heç bir JS getmir.
 //
@@ -62,20 +62,28 @@ export default async function HomePage() {
     // Üçüncü pillə GERİ UYĞUNLUQ üçündür: versiya sistemi yeni gəldi, o vaxta
     // qədər saytda `public/cv/*.pdf` faylları göstərilirdi və onlar bir gün
     // birdən yox olmamalıdır.
+    // PDF və Word ÜNVANLARI ARTIQ ŞƏRTLİ DEYİL.
+    //
+    // Əvvəl yükləmə düyməsi yalnız sahib faylı əl ilə yükləmişdisə çıxırdı
+    // (`pdf_path`), yoxsa sayt ziyarətçiyə səhifəni özü çap etməyi təklif
+    // edirdi. 2026-09-22-dən hər iki format serverdə yaradılır, yəni aktiv
+    // versiya varsa, fayl da var.
     const cvLinks = [
         cvEn && {
             code: 'EN',
             label: cvEn.label,
             view: '/cv/en',
-            download: cvEn.pdf_path ? encodeURI(`/${cvEn.pdf_path}`) : null,
+            pdf: `/cv/download/${cvEn.id}/pdf`,
+            docx: `/cv/download/${cvEn.id}/docx`,
         },
         cvAz && {
             code: 'AZ',
             label: cvAz.label,
             view: '/cv/az',
-            download: cvAz.pdf_path ? encodeURI(`/${cvAz.pdf_path}`) : null,
+            pdf: `/cv/download/${cvAz.id}/pdf`,
+            docx: `/cv/download/${cvAz.id}/docx`,
         },
-    ].filter((v): v is { code: string; label: string; view: string; download: string | null } => Boolean(v));
+    ].filter((v): v is { code: string; label: string; view: string; pdf: string; docx: string } => Boolean(v));
 
     const legacyCv = [
         { code: 'EN', file: settings.cv.en },
@@ -84,49 +92,81 @@ export default async function HomePage() {
 
     /** Girişdəki "CV yüklə" düyməsinin hədəfi. */
     const primaryCv =
-        cvLinks[0]?.download ?? cvLinks[0]?.view
+        cvLinks[0]?.pdf
         ?? (legacyCv[0] ? encodeURI(`/cv/${legacyCv[0].file}`) : null);
 
     return (
         <>
             {/* ---------------------------------------------------------- giriş */}
             <section className="wrap pb-16 pt-16 sm:pt-24">
-                <div className="max-w-measure">
-                    <p className="meta mb-6 flex items-center gap-2">
-                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
-                        {t('hero.available')}
-                    </p>
-
-                    <h1 className="display text-display text-ink">
-                        {t('hero.role')}
-                    </h1>
-
-                    {current && (
-                        <p className="mt-5 text-base text-ink-muted">
-                            {currentRole ?? current.title}
-                            {currentOrg && <> · <span className="text-ink">{currentOrg}</span></>}
-                            {current.date.year && <> · {formatDate(current.date, lang)}</>}
+                {/* Mətn + portret. Şəkil HTML-də MƏTNDƏN SONRA gəlir: ekran
+                    oxuyucu və axtarış motoru sənədin sırası ilə oxuyur, orada
+                    birinci deyiləsi şey kimliyindir, şəkil yox. Geniş ekranda
+                    yan-yana durur, dar ekranda alt-alta. */}
+                <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
+                    <div className="max-w-measure">
+                        <p className="meta mb-6 flex items-center gap-2">
+                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
+                            {t('hero.available')}
                         </p>
-                    )}
 
-                    <p className="mt-6 text-lg leading-relaxed text-ink-muted">
-                        {t('hero.lede')}
-                    </p>
+                        <h1 className="display text-display text-ink">
+                            {t('hero.role')}
+                        </h1>
 
-                    <div className="mt-8 flex flex-wrap gap-3">
-                        <Link href="/projects" className="btn btn-primary">
-                            {t('hero.cta_work')}
-                        </Link>
-                        {primaryCv && (
-                            <a href={primaryCv} className="btn">
-                                {t('hero.cta_cv')}
-                            </a>
+                        {current && (
+                            <p className="mt-5 text-base text-ink-muted">
+                                {currentRole ?? current.title}
+                                {currentOrg && <> · <span className="text-ink">{currentOrg}</span></>}
+                                {current.date.year && <> · {formatDate(current.date, lang)}</>}
+                            </p>
                         )}
-                        {settings.socials.email && (
-                            <a href={`mailto:${settings.socials.email}`} className="btn">
-                                {t('hero.cta_email')}
-                            </a>
-                        )}
+
+                        <p className="mt-6 text-lg leading-relaxed text-ink-muted">
+                            {t('hero.lede')}
+                        </p>
+
+                        <div className="mt-8 flex flex-wrap gap-3">
+                            <Link href="/projects" className="btn btn-primary">
+                                {t('hero.cta_work')}
+                            </Link>
+                            {primaryCv && (
+                                <a href={primaryCv} className="btn">
+                                    {t('hero.cta_cv')}
+                                </a>
+                            )}
+                            {settings.socials.email && (
+                                <a href={`mailto:${settings.socials.email}`} className="btn">
+                                    {t('hero.cta_email')}
+                                </a>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Portret. Yolu BAZADAN gəlir (`settings.profile`) və
+                        paneldən dəyişdirilir; baza boş olsa image-dəki
+                        `public/profile.jpg` işlənir, yəni şəkil HEÇ VAXT
+                        yoxa çıxmır.
+
+                        ⚠️ `next/image` İŞLƏNMİR. Optimallaşdırıcı şəkli işləyən
+                        prosesdə açır; hostda konteynerin tavanı 192 MB-dır və bir
+                        neçə meqabaytlıq JPEG orada ölçülə bilən piklər yaradır.
+                        Fayl onsuz da Caddy-dən gəlir (`/media/…`), Node-dan yox.
+                        Ölçüləri burada verilir ki, şəkil yüklənənə qədər yer
+                        tutsun — düzülüş sıçramasın. */}
+                    <div className="md:shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                            src={`/${profilePhoto(settings)}`}
+                            alt={settings.profile.alt || 'Humbat Jamalov'}
+                            width={240}
+                            height={240}
+                            // `fetchPriority` ilk ekranda görünən şəkil üçündür:
+                            // brauzer onu digər sorğulardan qabağa keçirir.
+                            fetchPriority="high"
+                            decoding="async"
+                            className="h-40 w-40 rounded-lg border border-rule object-cover shadow-card sm:h-48 sm:w-48 md:h-60 md:w-60"
+                        />
                     </div>
                 </div>
 
@@ -180,19 +220,17 @@ export default async function HomePage() {
                             const duration = detailString(item.details, 'duration');
 
                             return (
-                                <li key={item.id} className="relative md:grid md:grid-cols-[8.5rem_1fr] md:gap-8">
-                                    {/* Xəttin üzərindəki nöqtə. Mövqeyi
-                                        `.timeline::before`-un yeri ilə eynidir. */}
-                                    <span
-                                        aria-hidden
-                                        className="absolute -left-7 top-2 h-2 w-2 rounded-full border border-rule-strong bg-paper md:left-[8.25rem]"
-                                    />
+                                <li key={item.id} className="timeline-row">
+                                    {/* Xətt, nöqtə və sütun eni — üçü də
+                                        `globals.css`-dəki `.timeline` dəyişənlərindən. */}
+                                    <span aria-hidden className="timeline-dot" />
+
                                     <div className="meta pt-1 md:text-right">
                                         {formatDate(item.date, lang)}
                                         {duration && <div className="mt-1 normal-case">{duration}</div>}
                                     </div>
 
-                                    <div className="md:pl-4">
+                                    <div>
                                         <Link href={item.href} className="group">
                                             <h3 className="display text-xl text-ink transition-colors group-hover:text-accent">
                                                 {role ?? item.title}
@@ -273,7 +311,12 @@ export default async function HomePage() {
 
             {/* ---------------------------------------------------------------- CV */}
             <section id="cv" className="rule-top wrap py-16 sm:py-20">
-                <SectionHead eyebrow="05" title={t('cv.title')} lede={t('cv.lede')} />
+                <SectionHead
+                    eyebrow="05"
+                    title={t('cv.title')}
+                    lede={t('cv.lede')}
+                    action={{ href: '/cv', label: t('cv.archive') }}
+                />
 
                 {cvLinks.length > 0 ? (
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -283,15 +326,16 @@ export default async function HomePage() {
                                     <p className="meta">{cv.code}</p>
                                     <p className="mt-1 truncate text-sm text-ink">{cv.label}</p>
                                 </div>
-                                <div className="flex shrink-0 gap-2">
+                                <div className="flex shrink-0 flex-wrap gap-2">
                                     <a href={cv.view} target="_blank" className="btn">
                                         {t('cv.view')}
                                     </a>
-                                    {cv.download && (
-                                        <a href={cv.download} download className="btn btn-primary">
-                                            {t('cv.download')}
-                                        </a>
-                                    )}
+                                    <a href={cv.pdf} className="btn btn-primary">
+                                        {t('cv.pdf')}
+                                    </a>
+                                    <a href={cv.docx} className="btn">
+                                        {t('cv.docx')}
+                                    </a>
                                 </div>
                             </div>
                         ))}

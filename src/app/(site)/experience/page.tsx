@@ -34,12 +34,12 @@ export default async function ExperiencePage() {
                     const duration = detailString(item.details, 'duration');
                     const place = detailString(item.details, 'place');
 
+                    // Sətrin həndəsəsi `globals.css`-dəki `.timeline-*` siniflərindədir.
+                    // Ölçülər BURADA YAZILMIR — əvvəl yazılırdı və xəttin yeri ilə
+                    // sütunun eni bir-birindən ayrılıb tarixləri xəttin altına salmışdı.
                     return (
-                        <li key={item.id} className="relative md:grid md:grid-cols-[8.5rem_1fr] md:gap-8">
-                            <span
-                                aria-hidden
-                                className="absolute -left-7 top-2 h-2 w-2 rounded-full border border-rule-strong bg-paper md:left-[8.25rem]"
-                            />
+                        <li key={item.id} className="timeline-row">
+                            <span aria-hidden className="timeline-dot" />
 
                             <div className="meta pt-1 md:text-right">
                                 {formatDate(item.date, lang)}
@@ -47,7 +47,7 @@ export default async function ExperiencePage() {
                                 {place && <div className="mt-1 normal-case">{place}</div>}
                             </div>
 
-                            <div className="md:pl-4">
+                            <div>
                                 <Link href={item.href} className="group">
                                     <h2 className="display text-2xl text-ink transition-colors group-hover:text-accent">
                                         {role ?? item.title}

@@ -68,6 +68,12 @@ COPY --from=build /app/public ./public
 # deploy sırasında `docker compose run --rm web npm run db:migrate` ilə
 # işlədilir (bax stack.env → DEPLOY_MIGRATE). `pg` modulu standalone-un
 # node_modules-undadır, ona görə əlavə asılılıq gətirmir.
+# PDF generasiyasının şriftləri. `standalone` izləməsi bunları GÖTÜRMÜR:
+# Next yalnız `import` edilən modulları izləyir, `readFile` ilə açılan faylı
+# yox. Bu sətir silinsə, `/cv/download/<id>/pdf` produksiyada ENOENT verər və
+# inkişaf mühitində işləməyə davam edər — yəni səhv yalnız canlıda görünər.
+COPY --from=build /app/src/fonts ./src/fonts
+
 COPY --from=build /app/db ./db
 COPY --from=build /app/scripts/migrate.mjs ./scripts/migrate.mjs
 
