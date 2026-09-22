@@ -64,10 +64,18 @@ COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 
-# PDF generasiyasının şriftləri. `standalone` izləməsi bunları GÖTÜRMÜR:
-# Next yalnız `import` edilən modulları izləyir, `readFile` ilə açılan faylı
-# yox. Bu sətir silinsə, `/cv/download/<id>/pdf` produksiyada ENOENT verər və
-# inkişaf mühitində işləməyə davam edər — yəni səhv yalnız canlıda görünər.
+# PDF generasiyasının şriftləri.
+#
+# ⚠️ BU SƏTİR ARTIQDIR — ÖLÇÜLDÜ, VƏ QƏSDƏN SAXLANILIR. Əvvəlcə burada
+# "standalone bunları götürmür" yazılmışdı; yoxlanıldı və YANLIŞ çıxdı:
+# `next build`-dən sonra `.next/standalone/src/fonts/` onsuz da mövcuddur,
+# GHCR-dən çəkilmiş image-də də oradadır (2026-09-22).
+#
+# Səbəb yəqin ki `@vercel/nft`-in evristikasıdır: `path.join(process.cwd(),
+# 'src', 'fonts')` ifadəsini həll edib qovluğu bütöv götürür. Amma bu,
+# zəmanət deyil — evristika Next versiyası ilə dəyişə bilər, və dəyişsə
+# `/cv/download/<id>/pdf` YALNIZ PRODUKSİYADA ENOENT verərdi; inkişaf
+# mühitində işləməyə davam edərdi. 130 KB-lıq təkrar bu riski bağlayır.
 COPY --from=build /app/src/fonts ./src/fonts
 
 # Miqrasiya runner-i və SQL faylları. Bunlar tətbiqin özünə lazım deyil —

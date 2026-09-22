@@ -75,10 +75,13 @@ const LEAD = 1.32;   // sətirlər arası — şrift ölçüsünə vurulur
 let fontCache: Promise<{ regular: Buffer; semibold: Buffer }> | null = null;
 
 function loadFonts() {
-    // ⚠️ `src/fonts/` STANDALONE ÇIXIŞA ÖZÜ DÜŞMÜR. Next yalnız `import`
-    // edilən modulları izləyir, `readFile` ilə açılan faylı yox. Dockerfile-da
-    // ayrıca `COPY` sətri var — o silinsə, PDF produksiyada ENOENT verər,
-    // inkişafda isə işləməyə davam edər.
+    // ⚠️ YOL `process.cwd()`-DƏN QURULUR, `import` İLƏ YOX — yəni Next-in
+    // modul izləməsi bu faylı zəmanətlə götürmür.
+    //
+    // Ölçüldü (2026-09-22): faktiki olaraq götürür — `.next/standalone/src/fonts/`
+    // qurmadan sonra yerindədir və GHCR image-ində də var. Bu, `@vercel/nft`-in
+    // evristikasıdır, müqavilə deyil, ona görə Dockerfile-da ayrıca `COPY`
+    // sətri saxlanılır. Evristika dəyişsə səhv YALNIZ produksiyada görünərdi.
     fontCache ??= (async () => {
         const dir = path.join(process.cwd(), 'src', 'fonts');
         const [regular, semibold] = await Promise.all([

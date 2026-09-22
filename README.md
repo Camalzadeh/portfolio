@@ -327,9 +327,25 @@ holds Inter subset to the characters this site can produce (~65 KB per weight, d
 character outside that subset renders blank rather than failing, which is the one thing to
 remember before putting Cyrillic or Greek in a CV.
 
-⚠️ **`src/fonts/` does not reach the standalone output on its own.** Next traces `import`s, not
-`readFile` paths, so the Dockerfile copies it explicitly. Remove that line and PDFs fail with
-ENOENT **in production only** — development keeps working.
+⚠️ **The font path is built from `process.cwd()`, so nothing guarantees the tracer keeps it.**
+Measured on 2026-09-22 it does: `.next/standalone/src/fonts/` exists after a build, and so does
+`/app/src/fonts` in the image pulled from GHCR — `@vercel/nft` resolves the expression and takes
+the directory. That is a heuristic, not a contract, so the Dockerfile still copies the directory
+explicitly. If the heuristic ever changes, PDFs fail with ENOENT **in production only** and
+development keeps working, which is the worst shape a failure can have.
+
+**Measured in the published image**, against a real version and the dev database (2026-09-22):
+
+| | |
+|---|---|
+| idle | 54.6 MiB |
+| after serving pages | 76.7 MiB |
+| after 20 documents (10 PDF + 10 DOCX) | 107.1 MiB |
+| after 60 PDFs, then 40 at once | 109.6 → 113.7 MiB |
+
+It plateaus; there is no leak, and the ceiling on the host is 192 MB. The numbers come from a
+container with **no memory limit**, so they show what the process wants, not what it would be
+squeezed into — under a 192 MB cgroup the collector runs harder and the figures would be lower.
 
 The Word file names Calibri and embeds nothing: DOCX resolves fonts on the machine that opens it,
 every Word install has Calibri, and none has Inter. The source CVs are set in Calibri too.
