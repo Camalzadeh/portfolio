@@ -6,7 +6,10 @@ import { redirect } from 'next/navigation';
 import { AdminError, describeDbError, requireText } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 import { PORTFOLIO_TAG } from '@/lib/portfolio-data';
-import { deleteSite, upsertSite } from '@/lib/sites-data';
+import {
+    deleteRoute, deleteSite, upsertRoute, upsertSite,
+    type RouteKind,
+} from '@/lib/sites-data';
 
 // "Canlı saytlar" bölməsinin yazma əməliyyatları.
 //
@@ -78,4 +81,65 @@ export async function deleteSiteAction(formData: FormData): Promise<void> {
     await deleteSite(id);
     updateTag(PORTFOLIO_TAG);
     redirect('/admin/sites?saved=1');
+}
+
+// ---------------------------------------------------------------------------
+// YOL XƏRİTƏSİ
+// ---------------------------------------------------------------------------
+//
+// Cədvəl və ağacın yoldan necə qurulduğu: `db/migrations/0007_site_routes.sql`.
+
+export async function saveRouteAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const siteId = String(formData.get('site_id') ?? '');
+
+    try {
+        if (!siteId) throw new AdminError('Sayt seçilməyib.');
+
+        let path = requireText(formData.get('path'), 'Yol').trim();
+
+        // `/` əlavə etmək SƏSSİZ düzəlişdir və qəsdəndir: bazada CHECK var,
+        // yəni `about` yazan adam anlaşılmaz bir SQL xətası alardı. Burada
+        // isə niyyət açıqdır — nisbi yol yazılıb.
+        if (!path.startsWith('/')) path = `/${path}`;
+
+        // Domen YOLA yazılmamalıdır: o, saytın öz sətrindədir və domen
+        // dəyişəndə bir yerdə düzəlməlidir.
+        if (/^\/https?:/.test(path)) {
+            throw new AdminError('Yol yalnız nisbi olmalıdır — domeni saytın öz sətrinə yaz.');
+        }
+
+        const kind = String(formData.get('kind') ?? 'page');
+        if (!['page', 'auth', 'dynamic', 'api'].includes(kind)) {
+            throw new AdminError('Naməlum növ.');
+        }
+
+        await upsertRoute({
+            id: Number(formData.get('route_id')) || undefined,
+            site_id: siteId,
+            path,
+            label_en: String(formData.get('label_en') ?? '').trim(),
+            label_az: String(formData.get('label_az') ?? '').trim(),
+            kind: kind as RouteKind,
+            sort_order: Number(formData.get('sort_order') ?? 100) || 100,
+        });
+
+        updateTag(PORTFOLIO_TAG);
+    } catch (err) {
+        redirect(`/admin/sites?error=${encodeURIComponent(describeDbError(err))}#${siteId}`);
+    }
+
+    redirect(`/admin/sites?saved=1#${siteId}`);
+}
+
+export async function deleteRouteAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    const id = Number(formData.get('route_id'));
+    if (!Number.isFinite(id)) return;
+
+    await deleteRoute(id);
+    updateTag(PORTFOLIO_TAG);
+    redirect(`/admin/sites?saved=1#${String(formData.get('site_id') ?? '')}`);
 }

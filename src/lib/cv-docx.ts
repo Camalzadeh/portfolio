@@ -8,8 +8,9 @@ import {
     TextRun,
 } from 'docx';
 
-import type { CvSnapshot } from '@/lib/cv-data';
+import type { CvMode, CvSnapshot } from '@/lib/cv-data';
 import type { Lang } from '@/lib/lang-shared';
+import { measureCvScale } from '@/lib/cv-pdf';
 import { upperCase } from '@/lib/text-case';
 
 // CV-nin DOCX variantı.
@@ -42,7 +43,7 @@ import { upperCase } from '@/lib/text-case';
 const FONT = 'Calibri';
 
 // `docx` ölçüləri YARIM-PUNKTLA verir (Word-ün öz vahidi).
-const SIZE = {
+const BASE_SIZE = {
     name: 32,       // 16 pt
     role: 20,       // 10 pt
     contact: 17,    // 8.5 pt
@@ -52,6 +53,44 @@ const SIZE = {
     meta: 16,       // 8 pt
 };
 
+// ---------------------------------------------------------------------------
+// REJİMLƏR — VƏ WORD-DƏ NƏYİN SÖZÜ VERİLMİR
+// ---------------------------------------------------------------------------
+//
+// `full` sabit ölçüdür. `compact` isə PDF tərəfində tapılmış miqyası götürür
+// (`measureCvScale`) və hər şeyi həmin nisbətdə kiçildir.
+//
+// ⚠️ «BİR SƏHİFƏ» WORD-DƏ ZƏMANƏT DEYİL. Səhifələməni sənədi açan Word edir,
+// server yox — PDF-də səhifə sayını biz sayırıq, DOCX-də saya bilmərik. Üstəlik
+// şrift də fərqlidir (Calibri, Inter deyil), yəni sətir qırılması bir az başqa
+// düşür. Ona görə burada «sığdırılır» deyil, «eyni nisbətdə kiçildilir» yazılıb
+// və panel də istifadəçiyə bunu belə deyir.
+
+interface DocxMetrics {
+    scale: number;
+    size: typeof BASE_SIZE;
+    marginX: number;
+    marginY: number;
+    /** Abzas aralıqları — yalnız şrifti kiçiltmək sıx sənəd vermir. */
+    step: (value: number) => number;
+}
+
+function metricsFor(mode: CvMode, scale: number): DocxMetrics {
+    const size = Object.fromEntries(
+        // Word yarım-punktu TAM ədəd gözləyir; kəsr yazılsa bəzi versiyalarda
+        // abzas ümumiyyətlə render olunmur.
+        Object.entries(BASE_SIZE).map(([k, v]) => [k, Math.max(12, Math.round(v * scale))]),
+    ) as typeof BASE_SIZE;
+
+    return {
+        scale,
+        size,
+        marginX: mode === 'compact' ? 600 : 680,
+        marginY: mode === 'compact' ? 227 : 284,
+        step: (value: number) => Math.round(value * scale),
+    };
+}
+
 // Rənglər PDF variantı ilə eynidir — iki fayl eyni sənədin iki formasıdır.
 const COLOR = {
     ink: '17161A',
@@ -60,12 +99,15 @@ const COLOR = {
     accent: 'B2451F',
 };
 
-// A4 eni 11906 twip; yan kənarlar 680 twip. Sağa dayanan tarix üçün tab
-// dayanacağı məhz məzmunun sağ kənarında olmalıdır.
-const PAGE = { width: 11906, marginX: 680, marginY: 284 };
-const CONTENT_WIDTH = PAGE.width - PAGE.marginX * 2;
+// A4 eni 11906 twip. Sağa dayanan tarix üçün tab dayanacağı məhz məzmunun sağ
+// kənarında olmalıdır — kənar rejimə görə dəyişdiyinə görə o da hesablanır.
+const PAGE_WIDTH = 11906;
 
-function run(text: string, opts: { size: number; bold?: boolean; color?: string } = { size: SIZE.body }) {
+function contentWidth(m: DocxMetrics): number {
+    return PAGE_WIDTH - m.marginX * 2;
+}
+
+function run(text: string, opts: { size: number; bold?: boolean; color?: string }) {
     return new TextRun({
         text,
         bold: opts.bold,
@@ -81,28 +123,28 @@ function run(text: string, opts: { size: number; bold?: boolean; color?: string 
  * Tarix AYRI ABZAS OLA BİLMƏZ: Word-də iki abzas iki sətirdir və CV iki dəfə
  * uzanar. Tab dayanacağı ilə eyni sətirdə qalır — mənbə CV-də də belədir.
  */
-function titleRow(title: string, meta: string | null) {
-    const children = [run(title, { size: SIZE.title, bold: true })];
+function titleRow(m: DocxMetrics, title: string, meta: string | null) {
+    const children = [run(title, { size: m.size.title, bold: true })];
 
     if (meta) {
         children.push(new TextRun({ text: '\t', font: FONT }));
-        children.push(run(meta, { size: SIZE.meta, color: COLOR.faint }));
+        children.push(run(meta, { size: m.size.meta, color: COLOR.faint }));
     }
 
     return new Paragraph({
         children,
-        tabStops: [{ type: TabStopType.RIGHT, position: CONTENT_WIDTH }],
-        spacing: { before: 120, after: 20 },
+        tabStops: [{ type: TabStopType.RIGHT, position: contentWidth(m) }],
+        spacing: { before: m.step(120), after: m.step(20) },
         // Başlıq səhifənin son sətri olmamalıdır — altındakı maddələr o biri
         // səhifəyə düşsə, yazı iki yerə bölünür və oxunmur.
         keepNext: true,
     });
 }
 
-function sectionHeading(title: string, lang: Lang) {
+function sectionHeading(m: DocxMetrics, title: string, lang: Lang) {
     return new Paragraph({
-        children: [run(upperCase(title, lang), { size: SIZE.section, bold: true, color: COLOR.accent })],
-        spacing: { before: 200, after: 60 },
+        children: [run(upperCase(title, lang), { size: m.size.section, bold: true, color: COLOR.accent })],
+        spacing: { before: m.step(200), after: m.step(60) },
         border: {
             bottom: { style: BorderStyle.SINGLE, size: 4, space: 1, color: 'CDC7BB' },
         },
@@ -111,89 +153,94 @@ function sectionHeading(title: string, lang: Lang) {
 }
 
 /** Snapshot-dan DOCX qurur və baytları qaytarır. */
-export async function renderCvDocx(snapshot: CvSnapshot): Promise<Buffer> {
+export async function renderCvDocx(
+    snapshot: CvSnapshot,
+    mode: CvMode = 'compact',
+): Promise<Buffer> {
+    // Miqyas PDF tərəfindən gəlir — bax yuxarıdakı xəbərdarlıq.
+    const m = metricsFor(mode, await measureCvScale(snapshot, mode));
     const children: Paragraph[] = [];
 
     children.push(new Paragraph({
-        children: [run(snapshot.name, { size: SIZE.name, bold: true })],
-        spacing: { after: 20 },
+        children: [run(snapshot.name, { size: m.size.name, bold: true })],
+        spacing: { after: m.step(20) },
     }));
 
     children.push(new Paragraph({
-        children: [run(snapshot.role, { size: SIZE.role, color: COLOR.muted })],
-        spacing: { after: 60 },
+        children: [run(snapshot.role, { size: m.size.role, color: COLOR.muted })],
+        spacing: { after: m.step(60) },
     }));
 
     if (snapshot.contact.length > 0) {
         // Əlaqə sətri: hər dəyər ayrıca link, aralarında nöqtə.
         const parts: (TextRun | ExternalHyperlink)[] = [];
         snapshot.contact.forEach((c, i) => {
-            if (i > 0) parts.push(run('   ·   ', { size: SIZE.contact, color: COLOR.faint }));
+            if (i > 0) parts.push(run('   ·   ', { size: m.size.contact, color: COLOR.faint }));
             parts.push(c.href
                 ? new ExternalHyperlink({
                     link: c.href,
-                    children: [run(c.value, { size: SIZE.contact, color: COLOR.accent })],
+                    children: [run(c.value, { size: m.size.contact, color: COLOR.accent })],
                 })
-                : run(c.value, { size: SIZE.contact, color: COLOR.muted }));
+                : run(c.value, { size: m.size.contact, color: COLOR.muted }));
         });
 
-        children.push(new Paragraph({ children: parts, spacing: { after: 80 } }));
+        children.push(new Paragraph({ children: parts, spacing: { after: m.step(80) } }));
     }
 
     if (snapshot.summary) {
         children.push(new Paragraph({
-            children: [run(snapshot.summary, { size: SIZE.body, color: COLOR.muted })],
-            spacing: { after: 60 },
+            children: [run(snapshot.summary, { size: m.size.body, color: COLOR.muted })],
+            spacing: { after: m.step(60) },
         }));
     }
 
     for (const section of snapshot.sections) {
-        children.push(sectionHeading(section.title, snapshot.lang));
+        children.push(sectionHeading(m, section.title, snapshot.lang));
 
         for (const entry of section.entries) {
-            children.push(titleRow(entry.title, entry.meta));
+            children.push(titleRow(m, entry.title, entry.meta));
 
             const second = [entry.org, entry.note].filter(Boolean).join(' · ');
             if (second) {
                 children.push(new Paragraph({
-                    children: [run(second, { size: SIZE.meta, color: COLOR.muted })],
-                    spacing: { after: 20 },
+                    children: [run(second, { size: m.size.meta, color: COLOR.muted })],
+                    spacing: { after: m.step(20) },
                 }));
             }
 
             for (const line of entry.lines) {
                 children.push(new Paragraph({
-                    children: [run(line, { size: SIZE.body, color: COLOR.muted })],
+                    children: [run(line, { size: m.size.body, color: COLOR.muted })],
                     bullet: { level: 0 },
-                    spacing: { after: 10 },
+                    spacing: { after: m.step(10) },
                 }));
             }
 
             if (entry.links.length > 0) {
                 const parts: (TextRun | ExternalHyperlink)[] = [];
                 entry.links.forEach((link, i) => {
-                    if (i > 0) parts.push(run('   ·   ', { size: SIZE.meta, color: COLOR.faint }));
+                    if (i > 0) parts.push(run('   ·   ', { size: m.size.meta, color: COLOR.faint }));
                     parts.push(new ExternalHyperlink({
                         link: link.url,
-                        children: [run(link.label, { size: SIZE.meta, color: COLOR.accent })],
+                        children: [run(link.label, { size: m.size.meta, color: COLOR.accent })],
                     }));
                 });
-                children.push(new Paragraph({ children: parts, spacing: { after: 20 } }));
+                children.push(new Paragraph({ children: parts, spacing: { after: m.step(20) } }));
             }
 
             if (entry.tags.length > 0) {
                 children.push(new Paragraph({
-                    children: [run(entry.tags.join(' · '), { size: SIZE.meta, color: COLOR.faint })],
-                    spacing: { after: 40 },
+                    children: [run(entry.tags.join(' · '), { size: m.size.meta, color: COLOR.faint })],
+                    spacing: { after: m.step(40) },
                 }));
             }
         }
     }
 
     if (snapshot.skills.length > 0) {
-        children.push(sectionHeading(snapshot.lang === 'az' ? 'Bacarıqlar' : 'Skills', snapshot.lang));
+        children.push(sectionHeading(m, snapshot.lang === 'az' ? 'Bacarıqlar' : 'Skills', snapshot.lang));
         children.push(new Paragraph({
-            children: [run(snapshot.skills.join(' · '), { size: SIZE.body, color: COLOR.muted })],
+            children: [run(snapshot.skills.join(' · '), { size: m.size.body, color: COLOR.muted })],
         }));
     }
 
@@ -204,7 +251,7 @@ export async function renderCvDocx(snapshot: CvSnapshot): Promise<Buffer> {
         styles: {
             default: {
                 document: {
-                    run: { font: FONT, size: SIZE.body, color: COLOR.ink },
+                    run: { font: FONT, size: m.size.body, color: COLOR.ink },
                     // Word-ün defolt abzas aralığı 8 pt-dir və CV-ni bir
                     // səhifədən çıxarır. Aralıq hər abzasda ayrıca verilir.
                     paragraph: { spacing: { line: 240, after: 0 } },
@@ -215,10 +262,10 @@ export async function renderCvDocx(snapshot: CvSnapshot): Promise<Buffer> {
             properties: {
                 page: {
                     margin: {
-                        top: PAGE.marginY,
-                        bottom: PAGE.marginY,
-                        left: PAGE.marginX,
-                        right: PAGE.marginX,
+                        top: m.marginY,
+                        bottom: m.marginY,
+                        left: m.marginX,
+                        right: m.marginX,
                     },
                 },
             },

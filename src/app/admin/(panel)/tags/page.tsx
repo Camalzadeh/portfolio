@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import DeleteButton from '@/components/admin/DeleteButton';
 import Pagination from '@/components/admin/Pagination';
-import { listCategories, listTags, readPage } from '@/lib/admin-data';
+import { getTag, listCategories, listTags, readPage } from '@/lib/admin-data';
 import { requireSession } from '@/lib/auth';
 
 import {
@@ -17,7 +17,8 @@ export default async function TagsPage({
     searchParams,
 }: {
     searchParams: Promise<{
-        category?: string; q?: string; unused?: string; page?: string; error?: string;
+        category?: string; q?: string; unused?: string; page?: string;
+        error?: string; edit?: string;
     }>;
 }) {
     await requireSession();
@@ -28,9 +29,10 @@ export default async function TagsPage({
     // Süzgəc SQL-dədir. Əvvəl 182 teqin hamısı gətirilib burada `filter()` ilə
     // kəsilirdi — sayğac da o vaxt yalan danışırdı, çünki başlıqda ümumi say
     // yazılırdı, cədvəldə isə süzülmüş sətirlər.
-    const [tagPage, categories] = await Promise.all([
+    const [tagPage, categories, editing] = await Promise.all([
         listTags({ category: params.category, q: params.q, unused: params.unused, page }),
         listCategories(),
+        params.edit ? getTag(params.edit) : Promise.resolve(null),
     ]);
     const tags = tagPage.rows;
 
@@ -171,59 +173,121 @@ export default async function TagsPage({
                     <button type="submit" className="adm-btn adm-btn-primary">köçür</button>
                 </form>
 
-                <div className="adm-table-wrap"><table className="adm-table">
-                    <thead>
-                        <tr>
-                            <th className="w-8"></th>
-                            <th>Teq</th>
-                            <th className="w-20">İstifadə</th>
-                            <th className="w-20"></th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                {/* ---------------------------------------------------------
+                    TEQLƏR ÇİPDİR, CƏDVƏL SƏTRİ DEYİL — ÖLÇÜLMÜŞ ŞİKAYƏT
+                    ---------------------------------------------------------
+
+                    Əvvəl hər teq bir cədvəl sətri idi və həmin sətrin içində
+                    DÖRD input + select + düymə vardı. Yəni ekranda 60 teq
+                    görmək üçün 60 forma render olunurdu; sahibin sözü: «sade
+                    tagler ucun div boyda entity qoymusan».
+
+                    İndi teq bir çipdir: ad + istifadə sayı. Redaktə YALNIZ
+                    seçilən teq üçün açılır (`?edit=<id>`) və yuxarıda bir
+                    forma kimi görünür. Nəticə: bir ekranda bütün səhifə
+                    görünür, forma isə bir dənədir.
+
+                    Toplu köçürmə saxlanılıb — checkbox çipin içindədir və
+                    `form="bulk"` ilə yuxarıdakı formaya bağlıdır. */}
+
+                {editing && (
+                    <form
+                        action={saveTagAction}
+                        className="adm-card flex flex-wrap items-end gap-2 border-accent/40"
+                    >
+                        <input type="hidden" name="current_id" value={editing.id} />
+                        <input type="hidden" name="back" value={back} />
+
+                        <div>
+                            <label className="adm-label">id</label>
+                            <input name="id" defaultValue={editing.id}
+                                   className="adm-input h-8 w-44 py-1 font-mono text-xs" />
+                        </div>
+                        <div>
+                            <label className="adm-label">Ad</label>
+                            <input name="name" defaultValue={editing.name}
+                                   className="adm-input h-8 w-48 py-1 text-xs" />
+                        </div>
+                        <div>
+                            <label className="adm-label">Kateqoriya</label>
+                            <select name="category_id" defaultValue={editing.category_id}
+                                    className="adm-select h-8 w-44 py-1 text-xs">
+                                {categories.map((c) => (
+                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="adm-label">İkon</label>
+                            <input name="icon_path" defaultValue={editing.icon_path ?? ''}
+                                   placeholder="tags/…" className="adm-input h-8 w-44 py-1 text-xs" />
+                        </div>
+
+                        <button type="submit" className="adm-btn adm-btn-primary px-3 py-1 text-xs">
+                            yaz
+                        </button>
+                        <Link href={back} className="px-2 py-1 text-xs text-ink-muted hover:text-ink">
+                            imtina
+                        </Link>
+
+                        <span className="ml-auto text-xs text-ink-muted">
+                            {editing.usage} elementdə işlənir
+                        </span>
+                    </form>
+                )}
+
+                {tags.length === 0 ? (
+                    <p className="adm-empty">Süzgəcə uyğun teq yoxdur.</p>
+                ) : (
+                    <div className="flex flex-wrap gap-1.5">
                         {tags.map((tag) => (
-                            <tr key={tag.id}>
-                                <td>
-                                    <input type="checkbox" form="bulk" name="tags" value={tag.id} />
-                                </td>
-                                <td>
-                                    <form action={saveTagAction} className="flex flex-wrap items-center gap-2">
-                                        <input type="hidden" name="current_id" value={tag.id} />
-                                        <input type="hidden" name="back" value={back} />
-                                        <input name="id" defaultValue={tag.id}
-                                               className="adm-input h-8 w-44 py-1 text-xs" />
-                                        <input name="name" defaultValue={tag.name}
-                                               className="adm-input h-8 w-48 py-1 text-xs" />
-                                        <select name="category_id" defaultValue={tag.category_id}
-                                                className="adm-select h-8 w-44 py-1 text-xs">
-                                            {categories.map((c) => (
-                                                <option key={c.id} value={c.id}>{c.name}</option>
-                                            ))}
-                                        </select>
-                                        <input name="icon_path" defaultValue={tag.icon_path ?? ''}
-                                               placeholder="tags/…" className="adm-input h-8 w-44 py-1 text-xs" />
-                                        <button type="submit" className="adm-btn px-2 py-1 text-xs">yaz</button>
-                                    </form>
-                                </td>
-                                <td className={tag.usage === 0 ? 'text-warn' : 'text-ink-muted'}>
+                            <div
+                                key={tag.id}
+                                className={
+                                    // `<div>`, `<span>` deyil: içində `<form>`
+                                    // var (silmə düyməsi) və forma phrasing
+                                    // content-in içinə qoyula bilməz.
+                                    'inline-flex items-center gap-1.5 rounded border px-2 py-1 text-xs '
+                                    + (editing?.id === tag.id
+                                        ? 'border-accent bg-accent/5'
+                                        : 'border-rule bg-paper-raised')
+                                }
+                            >
+                                <input
+                                    type="checkbox" form="bulk" name="tags" value={tag.id}
+                                    aria-label={`${tag.name} seç`}
+                                />
+
+                                {/* Adın özü redaktəni açır. Ayrıca "redaktə"
+                                    düyməsi çipi iki dəfə genişləndirərdi. */}
+                                <Link
+                                    href={`${back}${back.includes('?') ? '&' : '?'}edit=${encodeURIComponent(tag.id)}`}
+                                    className="font-medium text-ink hover:text-accent"
+                                >
+                                    {tag.name}
+                                </Link>
+
+                                <span className={tag.usage === 0 ? 'text-warn' : 'text-ink-faint'}>
                                     {tag.usage}
-                                </td>
-                                <td>
-                                    <DeleteButton
-                                        action={deleteTagAction}
-                                        name="id"
-                                        value={tag.id}
-                                        label="sil"
-                                        confirmText={
-                                            `"${tag.name}" silinsin?\n\n` +
-                                            `Bu teq ${tag.usage} elementdən də çıxarılacaq.`
-                                        }
-                                    />
-                                </td>
-                            </tr>
+                                </span>
+
+                                <DeleteButton
+                                    action={deleteTagAction}
+                                    name="id"
+                                    value={tag.id}
+                                    label="×"
+                                    confirmText={
+                                        `"${tag.name}" silinsin?
+
+` +
+                                        `Bu teq ${tag.usage} elementdən də çıxarılacaq.`
+                                    }
+                                    className="px-1 text-sm leading-none text-ink-faint hover:text-warn"
+                                />
+                            </div>
                         ))}
-                    </tbody>
-                </table></div>
+                    </div>
+                )}
 
                 <Pagination
                     basePath="/admin/tags"

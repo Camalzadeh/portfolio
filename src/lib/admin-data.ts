@@ -802,6 +802,27 @@ export async function listTags(filter: TagFilter = {}): Promise<Page<TagRow>> {
     return buildPage<TagRow>(rows.map((r) => ({ ...r, usage: Number(r.usage) })), page, TAGS_PER_PAGE);
 }
 
+/**
+ * Bir teq, id-yə görə.
+ *
+ * Panel teqləri SIX çiplər kimi göstərir və redaktə yalnız seçilən teq üçün
+ * açılır (`?edit=<id>`). Həmin teq süzgəcdən kənarda qala bilər — məsələn
+ * adı dəyişdirildikdən sonra axtarışa uyğun gəlmir — ona görə siyahıdan
+ * tapmaq kifayət deyil, ayrıca sorğu lazımdır.
+ */
+export async function getTag(id: string): Promise<TagRow | null> {
+    const rows = await query<Omit<TagRow, 'usage'> & { usage: string }>(`
+        SELECT t.id, t.name, t.category_id, t.icon_path,
+               count(it.item_id)::text AS usage
+        FROM tags t
+        LEFT JOIN item_tags it ON it.tag_id = t.id
+        WHERE t.id = $1
+        GROUP BY t.id, t.name, t.category_id, t.icon_path
+    `, [id]);
+
+    return rows[0] ? { ...rows[0], usage: Number(rows[0].usage) } : null;
+}
+
 /** Element formasının teq seçicisi üçün — orada hamısı lazımdır, səhifələnmir. */
 export async function listAllTags(): Promise<TagRow[]> {
     const rows = await query<Omit<TagRow, 'usage'> & { usage: string }>(`

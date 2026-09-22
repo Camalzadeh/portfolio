@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 
-import { getActiveCvVersion, getCvVersion, type CvVersion } from '@/lib/cv-data';
+import { getSession } from '@/lib/auth';
+import {
+    getActiveCvVersion, getCvVersion, normaliseMode,
+    type CvMode, type CvVersion,
+} from '@/lib/cv-data';
 import { LANGS, normaliseLang } from '@/lib/lang-shared';
 
 // CV-nin yüklənən variantları:
@@ -56,11 +60,27 @@ async function resolveVersion(id: string): Promise<CvVersion | null> {
     if (!Number.isInteger(numeric) || numeric <= 0) return null;
 
     const version = await getCvVersion(numeric);
+    if (!version) return null;
 
     // ⚠️ YALNIZ SAYTDA GÖSTƏRİLMƏSİ SEÇİLMİŞ VERSİYALAR VERİLİR. Bu yoxlama
     // olmasaydı, nömrəni bir-bir artırmaqla paneldə hazırlanan, hələ
     // göstərilməyən CV-ləri yükləmək mümkün olardı.
-    if (!version || (!version.is_public && !version.is_active)) return null;
+    //
+    // ---------------------------------------------------------------------
+    // ⚠️ SAHİB İSTİSNADIR — ÖLÇÜLMÜŞ QÜSUR (2026-09-22)
+    // ---------------------------------------------------------------------
+    //
+    // Əvvəl istisna yox idi və nəticəsi bu oldu: paneldə yeni versiya
+    // yaradılan kimi onun «PDF ↓» və «Word ↓» düymələri 404 verirdi, çünki
+    // təzə versiya nə `is_active`, nə də `is_public` olur. Sahibin sözü:
+    // «pdf kimi bax basiram olmur docx kimide olmur nedense».
+    //
+    // Yoxlama ZİYARƏTÇİ üçündür, sahib üçün yox. Sessiyası olan adam onsuz da
+    // `/admin/cv/<id>` səhifəsində həmin versiyanın bütün məzmununu görür —
+    // sənədi verməmək heç nəyi gizlətmir, sadəcə paneli sındırır.
+    if (!version.is_public && !version.is_active) {
+        if (!(await getSession())) return null;
+    }
 
     return version;
 }
@@ -70,6 +90,11 @@ export async function GET(
     { params }: { params: Promise<{ id: string; format: string }> },
 ) {
     const { id, format } = await params;
+
+    // `?mode=` DÜZÜLÜŞÜ dəyişir, MƏZMUNU yox — `snapshot` dondurulmuş qalır.
+    // Sahib paneldə eyni versiyanı hər iki rejimdə görüb seçə bilsin deyə var;
+    // verilməyəndə versiyanın öz seçimi işləyir.
+    const requested = new URL(_request.url).searchParams.get('mode');
 
     if (format !== 'pdf' && format !== 'docx') {
         return new NextResponse('Naməlum format', { status: 404 });
@@ -103,9 +128,11 @@ export async function GET(
     // versiyadan həmişə eyni sənəd çıxır. Faylı diskdə saxlamaq ikinci bir
     // həqiqət mənbəyi yaradardı — və snapshot dəyişməyən yerdə o fayl
     // köhnəlməzdi, amma silinən versiyadan sonra sahibsiz qalardı.
+    const mode: CvMode = requested ? normaliseMode(requested) : version.options.mode;
+
     const body = format === 'pdf'
-        ? await (await import('@/lib/cv-pdf')).renderCvPdf(version.snapshot)
-        : await (await import('@/lib/cv-docx')).renderCvDocx(version.snapshot);
+        ? await (await import('@/lib/cv-pdf')).renderCvPdf(version.snapshot, mode)
+        : await (await import('@/lib/cv-docx')).renderCvDocx(version.snapshot, mode);
 
     return new NextResponse(new Uint8Array(body), {
         headers: {
@@ -113,7 +140,13 @@ export async function GET(
             'Content-Disposition': `attachment; filename="${filename}"`,
             // Məzmun versiyaya bağlıdır və versiya dəyişmir; bir saatlıq keş
             // təkrar sorğuları kəsir. Versiya silinsə, ünvan onsuz da 404 verir.
-            'Cache-Control': 'public, max-age=3600',
+            //
+            // ⚠️ PUBLİK OLMAYAN versiya `private`-dır: onu yalnız sahib görür,
+            // yəni aradakı keş (Caddy, brauzer proxy-si) onu saxlayıb başqasına
+            // verməməlidir.
+            'Cache-Control': (version.is_public || version.is_active)
+                ? 'public, max-age=3600'
+                : 'private, no-store',
         },
     });
 }

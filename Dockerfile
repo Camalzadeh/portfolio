@@ -85,14 +85,13 @@ COPY --from=build /app/src/fonts ./src/fonts
 COPY --from=build /app/db ./db
 COPY --from=build /app/scripts/migrate.mjs ./scripts/migrate.mjs
 
-# CV arxivinin idxalı. Miqrasiyadan FƏRQLİ OLARAQ deploy zamanı ÖZÜ İŞLƏMİR —
-# o, məzmun idxalıdır və məzmun avtomatik dəyişdirilməməlidir (`db:import`
-# də eyni səbəbdən əldədir). Hostda bir dəfə, sahibin əli ilə işlədilir:
+# CV arxivinin idxalı üçün BURADA BİR ŞEY YOXDUR və bu, 2026-09-22-də dəyişdi.
 #
-#   docker compose -f /srv/stacks/portfolio/docker-compose.yml #       run --rm web node scripts/import-cvs.mjs --dry-run
-#
-# Manifest (`db/cv-archive.json`) onsuz da yuxarıdakı `db` sətri ilə gəlir.
-COPY --from=build /app/scripts/import-cvs.mjs ./scripts/import-cvs.mjs
+# Əvvəl `scripts/import-cvs.mjs` kopyalanırdı və hostda əl ilə işlədilməli idi.
+# Nəticə ölçüldü: deploy getdi, əmr işlədilmədi, paneldə bir dənə də CV
+# görünmədi. İndi idxal paneldəki bir düymədir (`src/lib/cv-import.ts`) —
+# manifest (`db/cv-archive.json`) və fayllar (`public/cv/`) onsuz da yuxarıdakı
+# `db` və `public` sətirləri ilə gəlir.
 
 # İKİ yazıla bilən yol lazımdır və hər ikisi ölçülmüş səhvdən sonra buradadır.
 #

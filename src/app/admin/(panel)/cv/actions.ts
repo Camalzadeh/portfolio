@@ -13,11 +13,13 @@ import {
     DEFAULT_OPTIONS,
     getCvVersion,
     insertCvVersion,
+    normaliseMode,
     setCvDocxPath,
     setCvPdfPath,
     setCvPublic,
     type CvOptions,
 } from '@/lib/cv-data';
+import { importCvArchive } from '@/lib/cv-import';
 import { normaliseLang } from '@/lib/lang-shared';
 import { removeUpload, storeDocument, storeUpload } from '@/lib/media-store';
 import { getSettings, PORTFOLIO_TAG } from '@/lib/portfolio-data';
@@ -32,6 +34,7 @@ import { readSettings } from '@/lib/site-settings';
 function readOptions(formData: FormData): CvOptions {
     return {
         ...DEFAULT_OPTIONS,
+        mode: normaliseMode(formData.get('mode')),
         itemIds: formData.getAll('items').map((v) => String(v)),
         includeSkills: formData.get('includeSkills') === 'on',
         skillLimit: Math.min(60, Math.max(0, Number(formData.get('skillLimit') ?? 18) || 0)),
@@ -259,4 +262,57 @@ export async function toggleCvPublicAction(formData: FormData): Promise<void> {
 
     updateTag(PORTFOLIO_TAG);
     redirect(`/admin/cv/${id}?saved=1`);
+}
+
+/**
+ * `db/cv-archive.json`-dakı hazır CV-ləri bazaya salır.
+ *
+ * ---------------------------------------------------------------------------
+ * NİYƏ DÜYMƏ, NİYƏ HOSTDA ƏMR
+ * ---------------------------------------------------------------------------
+ *
+ * Əvvəl bu iş `scripts/import-cvs.mjs` idi: deploy-dan sonra hostda əl ilə
+ * işlədilməli idi. 2026-09-22-də nəticə ölçüldü — deploy getdi, əmr
+ * işlədilmədi və paneldə bir dənə də CV görünmədi. Sahibin sözü: «bckde cv
+ * lerimi demisdim qoyasan orda hec biri yox idi».
+ *
+ * Sahibin gördüyü yeganə idarə səthi paneldir; oradan görünməyən addım,
+ * olmayan addımdır. Ona görə skript silindi və iş bura köçdü.
+ *
+ * Fayllar image-in içindədir (`public/cv/`), yəni bu əməliyyat şəbəkəyə
+ * çıxmır — yalnız manifesti oxuyub sətir yazır.
+ */
+export async function importCvArchiveAction(formData: FormData): Promise<void> {
+    await requireSession();
+
+    let message: string;
+    try {
+        const dryRun = formData.get('dry') === '1';
+        const result = await importCvArchive(dryRun);
+
+        if (result.total === 0) {
+            throw new AdminError('Manifest boşdur və ya tapılmadı (`db/cv-archive.json`).');
+        }
+
+        // Fayl çatışmazlığı XƏTADIR, xəbərdarlıq deyil: olmayan fayla istinad
+        // edən sətir saytda adı görünən, amma açılmayan CV deməkdir.
+        if (result.missing.length > 0) {
+            throw new AdminError(
+                `public/ altında ${result.missing.length} fayl yoxdur, heç nə yazılmadı: `
+                + result.missing.slice(0, 3).join(', ')
+                + (result.missing.length > 3 ? ' …' : ''),
+            );
+        }
+
+        message = dryRun
+            ? `Yoxlama: ${result.total} CV, bütün fayllar yerindədir. Bazaya toxunulmadı.`
+            : `${result.total} CV: ${result.inserted} yeni, ${result.updated} yeniləndi`
+              + (result.activated.length > 0 ? `, aktiv: #${result.activated.join(', #')}` : '');
+
+        if (!dryRun) updateTag(PORTFOLIO_TAG);
+    } catch (err) {
+        redirect(`/admin/cv?error=${encodeURIComponent(describeDbError(err))}`);
+    }
+
+    redirect(`/admin/cv?imported=${encodeURIComponent(message)}`);
 }

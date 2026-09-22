@@ -169,6 +169,28 @@ sentence per row does not justify a join and three queries.
 and neither a date nor a name can express that. Seed rows are spaced 10 apart so a new site can
 be slotted between two existing ones without renumbering.
 
+### 0007_site_routes.sql
+
+`site_routes` — one row per address inside a site, behind the tree on `/sites`.
+
+**No `parent_id`.** The tree is derived from the path itself: the parent of `/polls/create` is
+`/polls`, the longest stored prefix. A parent column would hold the same fact a second time, and
+the copies would drift — rename a path and the link goes stale with nothing to catch it.
+
+An intermediate path that is not stored is **not** invented. Only rows that exist are shown,
+because only they have been checked: `research-assistant` has `/api/ask` while `/api` itself
+returns 404.
+
+`kind` is one of `page`, `auth`, `dynamic`, `api`, and it decides whether the page renders a link
+at all. `auth` means the address exists but redirects to a login form — measured, not assumed:
+every KDC route answered `302 → /auth` when it was requested.
+
+`path LIKE '/%'` is a CHECK because otherwise `about` and `/about` would be two rows and the tree
+would not treat them as related. The panel prepends the slash before it gets here, so the CHECK is
+the second line of defence rather than the error the owner sees.
+
+`ON DELETE CASCADE` on `site_id`: a route with no site belongs to nothing.
+
 ## Importing content
 
 ```bash
@@ -178,21 +200,29 @@ npm run db:import                # write
 
 ### The CV archive
 
-```bash
-npm run db:import-cvs -- --dry-run
-npm run db:import-cvs
-```
+**This is a button in the panel, not a command.** `/admin/cv` → *Hazır CV arxivi* → *Yoxla* then
+*Arxivi idxal et*. The logic is `src/lib/cv-import.ts`.
 
-Reads `db/cv-archive.json`, which maps each of the owner's existing CVs to its PDF and DOCX
-under `public/cv/`. It is **re-runnable**: a `file` row with the same label and language is
-updated, not duplicated, because renaming a file means running the import again and that must
-not produce a second "Backend" row.
+⚠️ It used to be `npm run db:import-cvs`, run by hand on the host. On 2026-09-22 that was measured
+and found to be the wrong place: the release shipped, nobody ran the command, and the panel showed
+no CVs at all. A step that is invisible from the only surface the owner uses does not happen. The
+script was removed rather than kept alongside the button — two implementations of one import would
+eventually disagree.
 
-It checks that every listed file exists **before** opening a connection — a missing file would
+It reads `db/cv-archive.json`, which maps each of the owner's existing CVs to its PDF and DOCX
+under `public/cv/`. Both files ship inside the image, so the import touches no network.
+
+It is **re-runnable**: a `file` row with the same label and language is updated, not duplicated,
+because renaming a file means running the import again and that must not produce a second
+"Backend" row. Verified against this database: 17 inserted from empty, then 17 updated / 0 inserted
+on a second and third run.
+
+It checks that every listed file exists **before** writing anything — a missing file would
 otherwise become a row that looks fine in the panel and 404s on the site.
 
 `is_public` is only set when the row is created. Once the owner has chosen to show a CV, a later
-import must not hide it again: that choice belongs to the owner, not to the manifest.
+import must not hide it again: that choice belongs to the owner, not to the manifest. Also
+verified: a row switched to public by hand stayed public across a re-import.
 
 The dry run is not optional in spirit. The source JSON has several traps and the report names
 each one:

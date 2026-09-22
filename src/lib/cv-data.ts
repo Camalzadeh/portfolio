@@ -25,8 +25,32 @@ import { detailList, detailString, formatDate, type SiteItem } from '@/lib/site-
 // formalar
 // ---------------------------------------------------------------------------
 
+/**
+ * Sənədin YIĞILMA rejimi — məzmun deyil, ÖLÇÜ.
+ *
+ *   compact — bir səhifəyə SIĞDIRILIR. Şrift və aralıqlar addım-addım
+ *             kiçildilir, ta ki sənəd bir səhifə olsun. Mənbə CV
+ *             (`Compact - Elachi`) məhz belədir və sahibin ən bəyəndiyi odur.
+ *   full    — SABİT ölçü. Nə qədər yazı varsa, o qədər səhifə. Heç nə
+ *             kiçilmir, heç nə kəsilmir.
+ *
+ * ⚠️ Rejim MƏZMUNU dəyişmir, yalnız düzülüşü. `snapshot` dondurulmuş qalır
+ * (bax `0004_cv.sql`), yəni eyni versiyadan eyni sözlər çıxır — sadəcə
+ * `compact` onları daha kiçik yazır. Ona görə rejimi sorğuda da dəyişmək olur
+ * (`?mode=`), məzmunu isə yox.
+ */
+export type CvMode = 'compact' | 'full';
+
+export const CV_MODES: CvMode[] = ['compact', 'full'];
+
+export function normaliseMode(value: unknown): CvMode {
+    return value === 'full' ? 'full' : 'compact';
+}
+
 /** Generasiya zamanı seçilənlər. Formadan gəlir, versiya ilə birlikdə saxlanılır. */
 export interface CvOptions {
+    /** Yığılma rejimi. Köhnə sətirlərdə yoxdur — `DEFAULT_OPTIONS` onu doldurur. */
+    mode: CvMode;
     /** Hansı elementlər daxil edilsin. BOŞ massiv "heç biri" deməkdir, "hamısı" yox. */
     itemIds: string[];
     /** Bacarıqlar bölməsi. */
@@ -44,6 +68,9 @@ export interface CvOptions {
 }
 
 export const DEFAULT_OPTIONS: CvOptions = {
+    // Defolt `compact`-dır, çünki sahibin nümunə göstərdiyi CV birsəhifəlikdir
+    // və müraciətlərin çoxu bir səhifə gözləyir.
+    mode: 'compact',
     itemIds: [],
     includeSkills: true,
     skillLimit: 18,
@@ -294,7 +321,13 @@ function toVersion(row: Record<string, unknown>): CvVersion {
         label: String(row.label),
         lang: row.lang === 'az' ? 'az' : 'en',
         kind: row.kind === 'file' ? 'file' : 'generated',
-        options: { ...DEFAULT_OPTIONS, ...(row.options as Partial<CvOptions>) },
+        // Köhnə sətirlərdə `mode` yoxdur və `{}` da ola bilər (idxal edilmiş
+        // hazır fayllar). Birləşdirmə defoltu verir, `normaliseMode` isə
+        // bazaya əl ilə yazılmış naməlum dəyəri kəsir.
+        options: (() => {
+            const merged = { ...DEFAULT_OPTIONS, ...(row.options as Partial<CvOptions>) };
+            return { ...merged, mode: normaliseMode(merged.mode) };
+        })(),
         snapshot: row.snapshot as CvSnapshot,
         pdf_path: (row.pdf_path as string | null) ?? null,
         docx_path: (row.docx_path as string | null) ?? null,

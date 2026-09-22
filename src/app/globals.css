@@ -343,6 +343,106 @@
         50%      { opacity: .3; }
     }
 
+    /* --- yol xəritəsi (ağac) ---------------------------------------------- */
+
+    /* ⚠️ XƏTLƏR SİMVOL DEYİL, ÇƏRÇİVƏDİR.
+     *
+     * `├─ └─` ilə çəkmək asandır, amma ekran oxuyucusu onları mətn kimi oxuyur
+     * və şrift dəyişəndə düzülüş sürüşür. Burada hər budaq bir `border-left`
+     * (şaquli) və bir `::before` (üfüqi) ilə çəkilir — ikisi də `content`
+     * daşımır, yəni köməkçi texnologiya üçün mövcud deyil.
+     *
+     * SON UŞAĞIN şaquli xətti yarıda kəsilməlidir, yoxsa ağacın dibindən
+     * aşağıya uzanan artıq bir xətt qalır. Bunu `:last-child`-ın öz
+     * `border-left`-ini ləğv edib əvəzinə `::after` ilə YARIM xətt çəkməklə
+     * edirik. */
+    .tree-root {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: .8125rem;
+    }
+
+    .tree-children {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .tree-children > .tree-node {
+        position: relative;
+        padding-left: 1.05rem;
+        border-left: 1px solid var(--rule);
+        margin-left: .3rem;
+    }
+
+    /* Üfüqi qol: şaquli xətdən sətrin mətninə qədər. */
+    .tree-children > .tree-node::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: .85em;
+        width: .75rem;
+        height: 1px;
+        background: var(--rule);
+    }
+
+    /* Sonuncu uşaq: şaquli xətt yalnız qolun hündürlüyünə qədər gəlir. */
+    .tree-children > .tree-node:last-child {
+        border-left-color: transparent;
+    }
+    .tree-children > .tree-node:last-child::after {
+        content: '';
+        position: absolute;
+        left: -1px;
+        top: 0;
+        width: 1px;
+        height: .85em;
+        background: var(--rule);
+    }
+
+    .tree-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: .5rem;
+        padding: .2rem 0;
+    }
+
+    .tree-link {
+        display: inline-flex;
+        align-items: baseline;
+        gap: .5rem;
+        min-width: 0;
+        border-radius: 2px;
+        transition: color .15s ease;
+    }
+
+    .tree-link .tree-label { color: var(--ink); }
+    .tree-link .tree-path {
+        font-family: var(--font-mono, ui-monospace, monospace);
+        font-size: .6875rem;
+        color: var(--ink-faint);
+    }
+
+    a.tree-link:hover .tree-label { color: var(--accent); }
+    a.tree-link:hover .tree-path { color: var(--accent); }
+
+    /* Açıla bilməyən düyün (API, parametrli yol). Kursor dəyişmir və rəng
+     * sönükdür — basılmayacağı GÖRÜNMƏLİDİR, yoxsa basıb 404 alır. */
+    .tree-link-dead .tree-label { color: var(--ink-muted); }
+
+    .tree-kind {
+        font-size: .625rem;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--ink-faint);
+        border: 1px solid var(--rule);
+        border-radius: 9999px;
+        padding: 0 .4rem;
+        white-space: nowrap;
+    }
+
     /* Hərəkətə həssaslıq. Yuxarıda, `base` qatında qlobal qayda var və o,
      * animasiyanın MÜDDƏTİNİ .01ms edir — yəni `.reveal` onsuz da sıçramır.
      *

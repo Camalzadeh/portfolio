@@ -276,6 +276,32 @@ the list they would be text you can change and cannot find.
 validation error does not wipe twenty filled fields, and that means it posts through the client
 runtime rather than as a native form. Every other form in the panel is native.
 
+### One CSS rule was making every form four times too tall
+
+Found 2026-09-22, from the owner's complaint about the tags page: *"sade tagler ucun div boyda
+entity qoymusan"*.
+
+`admin.css` cannot use `@layer` — it is a separate CSS entry with no `@tailwind` directives, so
+PostCSS rejects `@layer components` there. Its rules therefore sit unlayered, **after** Tailwind's
+utilities. `.adm-input` carried `w-full`; `.adm-input` and `.w-36` have identical specificity
+`(0,1,0)`; when specificity ties, source order wins. So **every width utility in the entire panel
+was silently ignored** and every field rendered full width — five inline fields that were meant to
+sit side by side stacked into five rows, on the tags page, the new-tag form, the category rows,
+the media panel, everywhere.
+
+The fix is one selector: `:where(.adm-input)` has **zero** specificity, so any utility beats it
+while the `w-full` default still applies where nothing overrides it. `/admin/tags` went from
+5445 px tall to 3620 px, unchanged markup.
+
+The `:focus` rules are deliberately left outside `:where()`; wrapping them would zero their
+specificity too and the base rule would win.
+
+**Tags are chips now, not table rows.** Each tag used to be a table row containing four inputs, a
+select and a button — sixty forms rendered to show sixty tags. A tag is a name and a count; it is
+now a chip that shows both, with a checkbox for bulk-move and a `×`. Editing opens for **one** tag
+at a time via `?edit=<id>`, as a single form above the list. The filter state rides along in the
+URL so saving returns to the same view.
+
 ### Media
 
 Uploads are written to `MEDIA_DIR` and the database stores the path only. **In production
@@ -292,6 +318,23 @@ video belongs in an external link, not in the volume.
 A GitHub `blob/` URL entered as an external link is rewritten to `raw.githubusercontent.com`,
 the same fix the importer makes: `blob/` returns an HTML page, not an image, and four images
 in the source data had never rendered because of it.
+
+#### Attachments are shown, not listed
+
+Both the public item page (`MediaLinks`) and the panel (`MediaPanel`) used to print a list of
+URLs. Knowing what a logo looked like meant opening it; knowing what a certificate was meant
+downloading it. The owner asked for the obvious thing: *"logolar filan olar altda gerek fayl kimi
+girsin baxsin, pdfleri preview etmirik, etsek yaxsi olar"*.
+
+Images now render as thumbnails in a grid. PDFs get an expandable inline preview built on
+`<details>` — **no JavaScript**, and the `<iframe>` only loads when it is opened, because a
+closed `<details>` is not fetched. One academic item carries six certificates; loading all of
+them up front would be megabytes for a page nobody scrolled to.
+
+⚠️ **The PDF preview is the browser's viewer, and it is not universal.** iOS Safari and some
+mobile browsers show the first page or nothing at all. The download link therefore stays visible
+next to every preview — the preview is extra, never the only way in. `#view=Fit` fits the whole
+page in the frame; `#view=FitH` was tried first and left wide certificates cut off at the edge.
 
 ## CV
 
@@ -375,13 +418,63 @@ seventeen, one per role, and a Flutter team and a backend team do not read the s
 live in the same table as generated versions (`kind = 'file'`), so the site sorts and renders one
 list instead of merging two.
 
-**Which ones appear is a database decision, not a code one.** `scripts/import-cvs.mjs` loads all
-seventeen with `is_public = false` except the one the owner named best, and the panel toggles the
-rest. See `db/README.md` for why `is_active` and `is_public` are separate columns.
+**Which ones appear is a database decision, not a code one.** The *Hazır CV arxivi* button on
+`/admin/cv` loads all seventeen with `is_public = false` except the one the owner named best, and
+the panel toggles the rest. See `db/README.md` for why `is_active` and `is_public` are separate
+columns.
+
+⚠️ **That import used to be a script run on the host, and that was the wrong place.** It was
+`scripts/import-cvs.mjs`, to be run once by hand after a deploy. On 2026-09-22 the result was
+measured: the deploy went out, the command was never run, and the panel showed no CVs at all.
+The owner's report was *"bckde cv lerimi demisdim qoyasan orda hec biri yox idi"*. A step that is
+invisible from the only surface the owner uses is a step that does not happen. The script is gone;
+the logic lives in `src/lib/cv-import.ts` and the panel calls it. Re-running it is safe — a `file`
+row with the same label and language is updated rather than duplicated, and `is_public` is only
+written when a row is **created**, so a CV the owner chose to show is never hidden again by an
+import.
 
 `/cv/download/<id>/<format>` takes either a language code (`en`, `az` → the active version) or a
 version number. A numbered request is refused unless that version is public or active — otherwise
 counting upwards would hand out CVs still being prepared in the panel.
+
+⚠️ **…with one exception, and it was a bug before it was an exception.** A version that is neither
+active nor public is still served **to a signed-in owner**. Without that, every freshly generated
+version 404'd on its own panel page — *"pdf kimi bax basiram olmur docx kimide olmur nedense"* —
+because a new version starts neither active nor public. The check exists to stop visitors
+enumerating drafts, and the owner is not a visitor: they are already looking at the full content
+of that version one page up. Those responses carry `Cache-Control: private, no-store` so no
+intermediate cache can hand a draft to anyone else.
+
+### Compact and full
+
+Every generated version carries a **mode** (`options.mode`), chosen when it is created:
+
+| Mode | What it does |
+|---|---|
+| `compact` | fits the document onto **one page** — font sizes, leading and spacing shrink together until it fits |
+| `full` | fixed size; however much there is, that is how many pages |
+
+`compact` works by measuring, not guessing. `cv-pdf.ts` lays the document out at each of six
+scales (1.00 … 0.78) in a **dry run** — `Flow` draws nothing and only counts pages — and takes the
+largest scale that produces a single page. Fonts are embedded once, so the whole search costs a
+few milliseconds.
+
+⚠️ **Nothing is ever dropped to make it fit.** If the smallest scale still overflows, the document
+is returned at two pages and `/admin/cv/<id>` says so in words. Silently cutting entries would lose
+content where the owner cannot see it.
+
+The floor of 0.78 is measured, not chosen. It was 0.70, with a comment claiming anything lower
+would fall under 6 pt — then the output was checked and 0.70 *itself* produced 5.95 pt body text.
+6.63 pt body / 6.24 pt meta is the smallest that still prints legibly.
+
+⚠️ **Word cannot be promised one page.** Word paginates the document when it opens it; the server
+never sees the result. `cv-docx.ts` takes the scale the PDF search found and shrinks by the same
+ratio, which lands in the same place in practice — but the font differs (Calibri, not Inter), so
+line breaks fall slightly differently. The panel says "shrunk by the same ratio", not "fits".
+
+`?mode=compact` or `?mode=full` on the download URL overrides the stored mode. It changes
+**layout only** — the snapshot stays frozen, so the words are identical — which is how the panel
+offers both without regenerating the version.
 
 ⚠️ `public/cv/` and the `/cv/[lang]` route share an address space. Next serves the static file
 first, so `/cv/humbat-jamalov-backend.pdf` is a file and `/cv/en` is a page. Dropping a file named
@@ -407,6 +500,45 @@ Two rows carry a `note`: `upstream` (the engine under Research Assistant is not 
 `vercel` (AstemLab left this server). Those two strings are translated; anything else written in
 the panel is shown as typed, because a page that breaks on an unknown note is worse than one that
 shows it untranslated.
+
+### The route map
+
+Each card carries a **tree of that site's routes** — what pages exist and which sits under which.
+The first version of this page was only cards (name, address, one sentence); what the owner asked
+for was the inside of each site: *"tree kimi her sitein mapi kimi olsun yeni hansi roputelari var
+hardan hara getmek olur"*.
+
+Rows live in `site_routes` and are edited per site at `/admin/sites`.
+
+**There is no `parent_id` column.** The tree is derived from the path: the parent of
+`/polls/create` is `/polls`, because that is the longest stored prefix. A parent column would
+store the same fact twice, and the two would eventually disagree — rename a path and the parent
+link goes stale with nothing to notice it.
+
+⚠️ **Intermediate nodes are never invented.** If only `/a/b/c` is stored, only `/a/b/c` appears;
+`/a` and `/a/b` are not synthesised. They have not been checked, and inventing them shows sections
+that may not exist — `research-assistant` has `/api/ask`, while `/api` itself is a 404. The tree
+builder is covered by four known-answer cases (nesting, a lone deep path, trailing slashes,
+`sort_order` beating alphabetical order).
+
+`kind` decides whether a node is a link:
+
+| `kind` | On the page |
+|---|---|
+| `page` | a link |
+| `auth` | a link, labelled "sign-in required" — so a visitor landing on a login form does not read it as a fault |
+| `api` | **not** a link; a JSON response is nothing to open in a browser, and one of them is `POST` |
+| `dynamic` | **not** a link; `/polls/<id>` has no concrete address to point at |
+
+**Every seeded route was requested over HTTP before being written down.** The KDC rows are marked
+`auth` because they answered `302 → /auth`; AstemLab's came from its own `sitemap.xml`; Maktap's
+from its navigation, since that repository is not on this machine.
+
+The connector lines are CSS borders, not `├─` characters — a screen reader would otherwise read
+the box-drawing as text, and the alignment would drift with the font.
+
+**The card is no longer one big link.** It could not stay one: a link inside a link is invalid
+HTML and browsers each repair it differently. The title is the link now, and so is every branch.
 
 ## Installable on a phone
 
@@ -482,7 +614,6 @@ on any difference it was not told to expect.
 | `npm run build` | production build (no database needed) |
 | `npm run db:migrate` | apply pending migrations |
 | `npm run db:import` | load content from JSON; `--dry-run` to preview |
-| `npm run db:import-cvs` | load `db/cv-archive.json` into `cv_versions`; `--dry-run` to preview |
 | `npm run db:verify` | check the database against the legacy JSON |
 | `npm run data:aggregate` | regenerate `src/data/*.json` from `public/fixed_data/` |
 | `npm run admin:hash` | hash an admin password for `ADMIN_PASSWORD_HASH` |

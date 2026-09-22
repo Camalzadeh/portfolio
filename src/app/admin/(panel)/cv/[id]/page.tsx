@@ -19,6 +19,11 @@ import {
 
 import '../../../../cv/cv.css';
 
+const MODE_LABEL: Record<string, string> = {
+    compact: 'Kompakt',
+    full: 'Tam',
+};
+
 // Bir CV versiyası: önizləmə + saytda göstərmə + PDF.
 //
 // ÖNİZLƏMƏ HƏQİQİ SƏNƏDDİR — publik səhifə ilə eyni komponent və eyni CSS.
@@ -40,6 +45,16 @@ export default async function CvVersionPage({
 
     const entryCount = version.snapshot.sections.reduce((n, s) => n + s.entries.length, 0);
 
+    // Səhifə sayı BURADA ölçülür: sənəd həqiqətən qurulur (yalnız quru gediş,
+    // bax `cv-pdf.ts`) və nəticə göstərilir. Qiyməti bir neçə millisaniyədir və
+    // yalnız panel səhifəsindədir.
+    const fit = version.kind === 'generated'
+        ? await (await import('@/lib/cv-pdf'))
+            .measureCvFit(version.snapshot, version.options.mode)
+        : null;
+
+    const otherMode = version.options.mode === 'compact' ? 'full' : 'compact';
+
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -55,7 +70,9 @@ export default async function CvVersionPage({
                     <span className="adm-badge">{entryCount} yazı</span>
                     {version.is_active && <span className="adm-badge adm-badge-ok">saytda</span>}
                     {version.is_public && <span className="adm-badge">arxivdə</span>}
-                    {version.kind === 'file' && <span className="adm-badge">hazır fayl</span>}
+                    {version.kind === 'file'
+                        ? <span className="adm-badge">hazır fayl</span>
+                        : <span className="adm-badge">{MODE_LABEL[version.options.mode]}</span>}
                 </div>
             </div>
 
@@ -133,24 +150,61 @@ export default async function CvVersionPage({
                     linklər dondurulmuş məzmundan sorğu anında qurulur, fayl saxlanılmır.
                     Yükləmək yalnız ƏVƏZLƏMƏK üçündür: yüklənmiş fayl varsa, sayt generasiya
                     edilənin yerinə onu verir.
+                    {' '}Word-də səhifə sayını server təyin edə bilmir (onu sənədi açan Word
+                    edir), ona görə «bir səhifə» yalnız PDF üçün ölçülmüş faktdır.
                 </p>
 
-                <div className="flex flex-wrap gap-2">
-                    <a
-                        href={`/cv/download/${version.id}/pdf`}
-                        target="_blank"
-                        className="adm-btn adm-btn-sm"
-                    >
-                        PDF ↓
-                    </a>
-                    <a
-                        href={`/cv/download/${version.id}/docx`}
-                        target="_blank"
-                        className="adm-btn adm-btn-sm"
-                    >
-                        Word ↓
-                    </a>
-                </div>
+                {fit && (
+                    <>
+                        {/* Ölçmə nəticəsi. Rəqəm HESABLANIR, yazılmır — «bir
+                            səhifəyə sığır» iddiasını yoxlamadan yazmaq, sahibin
+                            onu yalnız çap edəndə öyrənməsi demək olardı. */}
+                        <p className={fit.overflowed ? 'adm-error' : 'text-sm text-ink-muted'}>
+                            {fit.overflowed
+                                ? `Kompakt rejim ${fit.pages} səhifə verdi — ən kiçik ölçüdə də `
+                                  + 'sığmadı. Az element seç və ya «Tam» rejimi işlət; '
+                                  + 'məzmun kəsilmir.'
+                                : `${MODE_LABEL[version.options.mode]} rejim: ${fit.pages} səhifə`
+                                  + (fit.scale < 1 ? `, ölçü %${Math.round(fit.scale * 100)}` : '')}
+                        </p>
+
+                        <div className="flex flex-wrap gap-2">
+                            <a href={`/cv/download/${version.id}/pdf`} target="_blank" className="adm-btn adm-btn-sm adm-btn-primary">
+                                PDF ↓
+                            </a>
+                            <a href={`/cv/download/${version.id}/docx`} target="_blank" className="adm-btn adm-btn-sm adm-btn-primary">
+                                Word ↓
+                            </a>
+                        </div>
+
+                        {/* O biri rejim: versiyanı yenidən yaratmadan müqayisə
+                            etmək üçün. `?mode=` yalnız DÜZÜLÜŞÜ dəyişir. */}
+                        <p className="adm-hint">
+                            O biri rejimdə görmək ({MODE_LABEL[otherMode]}):{' '}
+                            <a href={`/cv/download/${version.id}/pdf?mode=${otherMode}`} target="_blank"
+                               className="text-accent underline underline-offset-4">PDF</a>
+                            {' · '}
+                            <a href={`/cv/download/${version.id}/docx?mode=${otherMode}`} target="_blank"
+                               className="text-accent underline underline-offset-4">Word</a>
+                            {' — '}məzmun eynidir, yalnız ölçü fərqlidir.
+                        </p>
+                    </>
+                )}
+
+                {version.kind === 'file' && (
+                    <div className="flex flex-wrap gap-2">
+                        {version.pdf_path && (
+                            <a href={`/cv/download/${version.id}/pdf`} target="_blank" className="adm-btn adm-btn-sm">
+                                PDF ↓
+                            </a>
+                        )}
+                        {version.docx_path && (
+                            <a href={`/cv/download/${version.id}/docx`} target="_blank" className="adm-btn adm-btn-sm">
+                                Word ↓
+                            </a>
+                        )}
+                    </div>
+                )}
 
                 <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">

@@ -9,7 +9,6 @@
     "lint": "eslint",
     "db:migrate": "node scripts/migrate.mjs",
     "db:import": "node scripts/import-json.mjs",
-    "db:import-cvs": "node scripts/import-cvs.mjs",
     "db:verify": "node scripts/verify-data-parity.mjs",
     "data:aggregate": "node scripts/init.js",
     "admin:hash": "node scripts/hash-password.mjs"

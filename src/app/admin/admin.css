@@ -134,9 +134,28 @@
     @apply mt-1 block text-xs leading-relaxed text-ink-faint;
 }
 
-.adm-input,
-.adm-textarea,
-.adm-select {
+/* ⚠️ `:where()` — SIFIR XÜSUSİYYƏT. ÖLÇÜLMÜŞ QÜSUR (2026-09-22).
+ *
+ * Bu qayda əvvəl adi `.adm-input` idi və `w-full` daşıyırdı. Nəticəsi bu oldu:
+ * paneldəki HƏR sahə tam enli çıxırdı, `className="adm-input w-36"` yazılsa da.
+ * Yəni bir sətirdə yan-yana durmalı olan beş kiçik sahə beş ayrı sətrə düşür —
+ * teq kateqoriyası, yeni teq forması, media sətri, hamısı. Sahibin sözü: «sade
+ * tagler ucun div boyda entity qoymusan».
+ *
+ * Səbəb XÜSUSİYYƏT DEYİL, SIRA idi. `.adm-input` və `.w-36` ikisi də (0,1,0)
+ * xüsusiyyətdədir; bərabər olanda sonuncu yazılan qalib gəlir. `admin.css` isə
+ * Tailwind utility-lərindən SONRA yüklənir (yuxarıdakı şərhə bax: bu fayl
+ * `@layer` daşıya bilmir), ona görə həmişə o udurdu.
+ *
+ * `:where()` seçicinin xüsusiyyətini SIFIRA endirir. İndi istənilən utility
+ * sinfi bu defoltları üstələyir — Tailwind-in gözlənilən davranışı. Defolt
+ * `w-full` qalır, çünki formaların çoxu onu istəyir.
+ *
+ * `:focus` qaydası aşağıda AYRICA qalır və `:where()`-siz olmalıdır, yoxsa
+ * sıfır xüsusiyyətli olar və adi hal onu üstələyər. */
+:where(.adm-input),
+:where(.adm-textarea),
+:where(.adm-select) {
     @apply w-full rounded-sm border border-rule bg-paper px-2.5 py-1.5 text-sm text-ink
            outline-none transition-colors placeholder:text-ink-faint;
 }

@@ -119,6 +119,22 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
         az: 'Vercel-də, mənim serverimdə deyil',
     },
 
+    // Yol xəritəsi. `kind` dəyərləri `site_routes.kind` ilə BİR-BİR uyğundur —
+    // bazaya yeni növ əlavə edən adam bura da açar yazmalıdır, yoxsa ekranda
+    // xam dəyər çıxır (sınmır, amma tərcüməsiz görünür).
+    'sites.map':       { en: 'Site map',         az: 'Yol xəritəsi' },
+    'sites.routes_n':  { en: 'routes',           az: 'ünvan' },
+    'sites.kind_auth': { en: 'sign-in required', az: 'giriş tələb edir' },
+    'sites.kind_api':  { en: 'API',              az: 'API' },
+    'sites.kind_dynamic': {
+        en: 'parameterised',
+        az: 'parametrli',
+    },
+    'sites.no_routes': {
+        en: 'No route map recorded for this site yet.',
+        az: 'Bu sayt üçün hələ yol xəritəsi yazılmayıb.',
+    },
+
     'contact.title':   { en: 'Get in touch',   az: 'Əlaqə' },
     'contact.lede':    { en: 'The fastest way to reach me is email.', az: 'Ən sürətli yol e-poçtdur.' },
 

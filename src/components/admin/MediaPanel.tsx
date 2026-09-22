@@ -21,8 +21,65 @@ const KIND_LABELS: Record<string, string> = {
 
 // Media sətrinin hədəfi: ya diskdəki fayl, ya xarici link — ikisi birdən yox.
 // Qayda bazada CHECK ilə bərkidilib; burada sadəcə göstərilir.
+//
+// ⚠️ `encodeURI` — köhnə fayl adlarında boşluq və azərbaycanca hərflər var
+// (`fixed_data/…/Hümbət Camalov (1).pdf`). Publik tərəfdə bu səhv bir dəfə
+// tapılıb; panel eyni ünvanı göstərir, yəni eyni qayda buraya da aiddir.
 function target(row: MediaRow): string {
-    return row.storage_path ? `/${row.storage_path}` : (row.external_url ?? '');
+    return row.storage_path
+        ? encodeURI(`/${row.storage_path}`)
+        : (row.external_url ?? '');
+}
+
+/**
+ * Sətrin önizləməsi.
+ *
+ * TƏLƏB: «logolar filan olar altda gerek fayl kimi girsin baxsin, pdfleri
+ * preview etmirik, etsek yaxsi olar».
+ *
+ * Şəkil dərhal göstərilir (kiçikdir), PDF isə YALNIZ AÇILANDA yüklənir:
+ * `<iframe>` bağlı `<details>`-in içindədir və brauzer onu gətirmir. Bir
+ * elementdə altı sertifikat olanda fərq megabaytlarladır.
+ *
+ * PDF önizləməsi brauzerin öz oxuyucusuna güvənir və bəzi mobil brauzerlərdə
+ * işləmir — ona görə ünvan linki həmişə qalır.
+ */
+function Preview({ row }: { row: MediaRow }) {
+    const url = target(row);
+    if (!url) return <span className="text-xs text-ink-faint">—</span>;
+
+    if (row.kind === 'image') {
+        return (
+            <a href={url} target="_blank" rel="noreferrer" className="block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                    src={url}
+                    alt={row.title ?? ''}
+                    loading="lazy"
+                    className="h-14 w-20 rounded border border-rule bg-paper object-contain p-1"
+                />
+            </a>
+        );
+    }
+
+    if (row.kind === 'pdf') {
+        return (
+            <details className="group">
+                <summary className="cursor-pointer list-none text-xs text-ink-muted hover:text-accent">
+                    <span className="group-open:hidden">bax ›</span>
+                    <span className="hidden group-open:inline">bağla ⌄</span>
+                </summary>
+                <iframe
+                    // `Fit`, `FitH` deyil — səbəb `MediaLinks.tsx`-dədir.
+                    src={`${url}#view=Fit`}
+                    title={row.title ?? 'PDF'}
+                    className="mt-2 h-80 w-full min-w-[18rem] rounded border border-rule bg-paper"
+                />
+            </details>
+        );
+    }
+
+    return <span className="text-xs text-ink-faint">—</span>;
 }
 
 export default function MediaPanel({ itemId, media }: { itemId: string; media: MediaRow[] }) {
@@ -41,8 +98,8 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
                     <thead>
                         <tr>
                             <th className="w-20">Növ</th>
+                            <th className="w-28">Önizləmə</th>
                             <th>Başlıq və hədəf</th>
-                            <th className="w-20">Sıra</th>
                             <th className="w-24"></th>
                         </tr>
                     </thead>
@@ -51,6 +108,9 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
                             <tr key={row.id}>
                                 <td>
                                     <span className="adm-badge">{KIND_LABELS[row.kind] ?? row.kind}</span>
+                                </td>
+                                <td className="align-top">
+                                    <Preview row={row} />
                                 </td>
                                 <td>
                                     {/* Başlıq və sıra sətrin öz kiçik formasındadır —
@@ -76,7 +136,6 @@ export default function MediaPanel({ itemId, media }: { itemId: string; media: M
                                         {target(row)}
                                     </a>
                                 </td>
-                                <td className="text-ink-muted">{row.sort_index}</td>
                                 <td>
                                     <form action={deleteMediaAction}>
                                         <input type="hidden" name="media_id" value={row.id} />

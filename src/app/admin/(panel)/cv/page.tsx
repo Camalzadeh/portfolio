@@ -4,7 +4,9 @@ import { requireSession } from '@/lib/auth';
 import { listCvVersions } from '@/lib/cv-data';
 import { getCredentials, getExperience, getProjects, type SiteItem } from '@/lib/site-data';
 
-import { createCvVersionAction } from './actions';
+import { readArchiveManifest } from '@/lib/cv-import';
+
+import { createCvVersionAction, importCvArchiveAction } from './actions';
 
 // CV versiyaları.
 //
@@ -15,9 +17,9 @@ import { createCvVersionAction } from './actions';
 // Bu səhifə birinci və ikinci hissədir: seçim + generasiya. Üçüncüsü (hansının
 // saytda görünməsi) versiyanın öz səhifəsindədir.
 //
-// ⚠️ PDF-i SERVER YARATMIR. CV səhifəsi HTML-dir və brauzerin çap funksiyası
-// ilə PDF-ə yazılır — sahibin seçimi. Rədd edilənlər və səbəbləri
-// `db/migrations/0004_cv.sql`-in başındadır.
+// ⚠️ 0004-DƏKİ ŞƏRH KÖHNƏLİB. Orada "PDF-i server yaratmır" yazılmışdı;
+// 2026-09-22-dən yaradır (`cv-pdf.ts`, `cv-docx.ts`) və hər versiyanın hər iki
+// forması var. Səbəb və rədd edilən variantlar `cv-pdf.ts`-in başındadır.
 
 const TYPE_LABELS: Record<string, string> = {
     experience: 'Təcrübə',
@@ -64,23 +66,29 @@ function ItemGroup({ title, items }: { title: string; items: SiteItem[] }) {
 export default async function CvPage({
     searchParams,
 }: {
-    searchParams: Promise<{ error?: string }>;
+    searchParams: Promise<{ error?: string; imported?: string }>;
 }) {
     await requireSession();
 
-    const [params, versions, experience, projects, credentials] = await Promise.all([
+    const [params, versions, experience, projects, credentials, archive] = await Promise.all([
         searchParams,
         listCvVersions(),
         getExperience(),
         getProjects(),
         getCredentials(),
+        readArchiveManifest(),
     ]);
+
+    // Arxivdəki neçə sətir artıq bazadadır — düymənin nə edəcəyini əvvəlcədən
+    // göstərmək üçün. Say uyğun gəlirsə, idxal "yenidən yaz" deməkdir.
+    const importedCount = versions.filter((v) => v.kind === 'file').length;
 
     return (
         <div className="space-y-8">
             <h1 className="adm-h1">CV</h1>
 
             {params.error && <p className="adm-error">{params.error}</p>}
+            {params.imported && <p className="adm-ok">{params.imported}</p>}
 
             <p className="adm-help">
                 Hər generasiya ayrıca <strong>versiya</strong> kimi qalır və məzmunu həmin
@@ -103,8 +111,8 @@ export default async function CvPage({
                                 <tr>
                                     <th>Ad</th>
                                     <th className="w-16">Dil</th>
+                                    <th className="w-24">Növ</th>
                                     <th className="w-20">Element</th>
-                                    <th className="w-20">PDF</th>
                                     <th className="w-28">Saytda</th>
                                     <th className="w-36">Yaradılıb</th>
                                 </tr>
@@ -123,18 +131,20 @@ export default async function CvPage({
                                         <td className="font-mono text-xs uppercase text-ink-muted">
                                             {v.lang}
                                         </td>
+                                        <td>
+                                            {v.kind === 'file'
+                                                ? <span className="adm-badge">hazır fayl</span>
+                                                : <span className="adm-badge">{v.options.mode}</span>}
+                                        </td>
                                         <td className="text-ink-muted">
-                                            {v.snapshot.sections.reduce((n, s) => n + s.entries.length, 0)}
+                                            {v.kind === 'file'
+                                                ? '—'
+                                                : v.snapshot.sections.reduce((n, s) => n + s.entries.length, 0)}
                                         </td>
-                                        <td>
-                                            {v.pdf_path
-                                                ? <span className="adm-badge adm-badge-ok">var</span>
-                                                : <span className="text-ink-faint">—</span>}
-                                        </td>
-                                        <td>
-                                            {v.is_active
-                                                ? <span className="adm-badge adm-badge-ok">aktiv</span>
-                                                : <span className="text-ink-faint">·</span>}
+                                        <td className="whitespace-nowrap">
+                                            {v.is_active && <span className="adm-badge adm-badge-ok">əsas</span>}
+                                            {v.is_public && <span className="adm-badge ml-1">arxiv</span>}
+                                            {!v.is_active && !v.is_public && <span className="text-ink-faint">·</span>}
                                         </td>
                                         <td className="font-mono text-xs text-ink-faint">{v.created_at}</td>
                                     </tr>
@@ -143,6 +153,40 @@ export default async function CvPage({
                         </table>
                     </div>
                 )}
+            </section>
+
+            {/* ----------------------------------------------- hazır arxiv */}
+            <section className="adm-card space-y-3">
+                <h2 className="adm-h2">Hazır CV arxivi</h2>
+
+                <p className="adm-hint">
+                    Sənin Word-də yazdığın {archive.length} CV image-in içindədir
+                    (<code className="adm-code">public/cv/</code>). Bu düymə onları
+                    bazaya salır — fayl yüklənmir, şəbəkəyə çıxılmır, yalnız sətir
+                    yazılır. Təkrar basmaq təhlükəsizdir: eyni ad və dildəki sətir
+                    yenidən yaradılmır, yolları yenilənir.
+                    {' '}<strong>Arxivdə göstərmə seçimin saxlanılır</strong> — bir dəfə
+                    gizlətdiyin CV idxaldan sonra yenidən görünmür.
+                </p>
+
+                <p className="text-sm text-ink-muted">
+                    Manifestdə <strong>{archive.length}</strong> sətir var; bazada
+                    hazırda <strong>{importedCount}</strong> hazır fayl görünür.
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                    <form action={importCvArchiveAction}>
+                        <input type="hidden" name="dry" value="1" />
+                        <button type="submit" className="adm-btn adm-btn-sm">
+                            Yoxla (bazaya toxunma)
+                        </button>
+                    </form>
+                    <form action={importCvArchiveAction}>
+                        <button type="submit" className="adm-btn adm-btn-sm adm-btn-primary">
+                            Arxivi idxal et
+                        </button>
+                    </form>
+                </div>
             </section>
 
             {/* --------------------------------------------------- generasiya */}
@@ -170,6 +214,36 @@ export default async function CvPage({
                                 </select>
                             </div>
                         </div>
+
+                        {/* Rejim RADIO-dur, select deyil: iki variantın FƏRQİ
+                            izah tələb edir və select onu gizlədir. */}
+                        <fieldset className="rounded border border-rule p-3">
+                            <legend className="px-1 font-mono text-[0.6875rem] uppercase tracking-wider text-ink-faint">
+                                Rejim
+                            </legend>
+
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <label className="flex items-start gap-2 text-sm">
+                                    <input type="radio" name="mode" value="compact" defaultChecked className="mt-1" />
+                                    <span>
+                                        <span className="block font-medium text-ink">Kompakt</span>
+                                        <span className="block text-xs text-ink-muted">
+                                            Bir səhifəyə sığdırılır — şrift və aralıqlar
+                                            sığana qədər kiçilir. Heç nə atılmır.
+                                        </span>
+                                    </span>
+                                </label>
+                                <label className="flex items-start gap-2 text-sm">
+                                    <input type="radio" name="mode" value="full" className="mt-1" />
+                                    <span>
+                                        <span className="block font-medium text-ink">Tam</span>
+                                        <span className="block text-xs text-ink-muted">
+                                            Sabit ölçü. Nə qədər yazı varsa, o qədər səhifə.
+                                        </span>
+                                    </span>
+                                </label>
+                            </div>
+                        </fieldset>
 
                         <div>
                             <label className="adm-label" htmlFor="summary">Giriş abzası</label>
