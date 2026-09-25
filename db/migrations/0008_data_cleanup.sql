@@ -20,6 +20,15 @@
 --   · `INSERT … ON CONFLICT DO NOTHING`
 --   · teq köçürmələri `ON CONFLICT DO NOTHING` ilə — element artıq hər iki
 --     teqi daşıyırsa, təkrar sətir yaranmır
+--   · `category_id` yazan hər ifadə kateqoriyanın VARLIĞINI yoxlayır, teq
+--     köçürməsi isə hədəf teqin — mənbə teq yalnız hədəf varsa silinir
+--
+-- ⚠️ 2026-09-25 — BU SİYAHI ƏVVƏL SON İKİ BƏNDSİZ İDİ VƏ YALAN DEYİRDİ.
+-- `ON CONFLICT` yalnız TƏKRAR AÇARI tutur, XARİCİ AÇARI yox. CI miqrasiyanı
+-- BOŞ bazada işlədir (idxaldan əvvəl) və `INSERT INTO tags … 'frameworks'`
+-- `tags_category_id_fkey` ilə düşdü — image göndərilmədi. Yerli sınaq dolu
+-- bazada aparılmışdı, yəni boş hal heç vaxt işlənməmişdi. Hostda eyni şey
+-- sahib paneldən bir kateqoriyanı silsəydi baş verərdi.
 --
 -- Yəni sahib paneldən nə silsə, nə yaratsa, bu fayl yenə oturur.
 
@@ -97,22 +106,27 @@ UPDATE tag_categories SET name = 'Tools & Hardware' WHERE id = 'tools';
 -- --- A: işlənən id qalır ----------------------------------------------------
 
 UPDATE tags SET category_id = 'competitive_programming', name = 'Algorithms'
-WHERE id = 'algorithms';
+WHERE id = 'algorithms'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'competitive_programming');
 DELETE FROM tags WHERE id = 'algorithm';
 
 UPDATE tags SET category_id = 'competitive_programming', name = 'Graphs'
-WHERE id = 'graphs';
+WHERE id = 'graphs'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'competitive_programming');
 DELETE FROM tags WHERE id = 'graph';
 
 UPDATE tags SET category_id = 'competitive_programming', name = 'Dynamic Programming'
-WHERE id = 'dynamic-programming';
+WHERE id = 'dynamic-programming'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'competitive_programming');
 -- `dp` qısaltması ad kimi oxunmur («Dp»), tam adı olan sətir işlənir.
 DELETE FROM tags WHERE id = 'dp';
 
-UPDATE tags SET category_id = 'frameworks', name = 'Tailwind CSS' WHERE id = 'tailwind-css';
+UPDATE tags SET category_id = 'frameworks', name = 'Tailwind CSS' WHERE id = 'tailwind-css'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'frameworks');
 DELETE FROM tags WHERE id = 'tailwind';
 
-UPDATE tags SET category_id = 'data', name = 'MongoDB' WHERE id = 'mongodb';
+UPDATE tags SET category_id = 'data', name = 'MongoDB' WHERE id = 'mongodb'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'data');
 DELETE FROM tags WHERE id = 'mongo';
 
 -- --- B: istinadlar daha yaxşı id-yə köçürülür -------------------------------
@@ -123,98 +137,131 @@ DELETE FROM tags WHERE id = 'mongo';
 -- `next-js` (adı onsuz da «Next.js») saxlanılır; `nextjs` və versiyalı
 -- `nextjs-14` ona bağlanır. Versiya nömrəsi teqdə köhnəlir: layihə Next 15-ə
 -- keçsə, teq yalan deyər.
-INSERT INTO tags (id, name, category_id) VALUES ('next-js', 'Next.js', 'frameworks')
+INSERT INTO tags (id, name, category_id)
+SELECT 'next-js', 'Next.js', 'frameworks'
+WHERE EXISTS (SELECT 1 FROM tag_categories WHERE id = 'frameworks')
 ON CONFLICT (id) DO NOTHING;
-UPDATE tags SET category_id = 'frameworks', name = 'Next.js' WHERE id = 'next-js';
+UPDATE tags SET category_id = 'frameworks', name = 'Next.js' WHERE id = 'next-js'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'frameworks');
 INSERT INTO item_tags (item_id, tag_id)
 SELECT item_id, 'next-js' FROM item_tags WHERE tag_id IN ('nextjs', 'nextjs-14')
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'next-js')
 ON CONFLICT DO NOTHING;
-DELETE FROM tags WHERE id IN ('nextjs', 'nextjs-14');
+DELETE FROM tags WHERE id IN ('nextjs', 'nextjs-14')
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'next-js');
 
 -- `bootstrap-5` -> `bootstrap`: eyni səbəb, versiya teqdə qalmamalıdır.
-INSERT INTO tags (id, name, category_id) VALUES ('bootstrap', 'Bootstrap', 'frameworks')
+INSERT INTO tags (id, name, category_id)
+SELECT 'bootstrap', 'Bootstrap', 'frameworks'
+WHERE EXISTS (SELECT 1 FROM tag_categories WHERE id = 'frameworks')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO item_tags (item_id, tag_id)
 SELECT item_id, 'bootstrap' FROM item_tags WHERE tag_id = 'bootstrap-5'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'bootstrap')
 ON CONFLICT DO NOTHING;
-DELETE FROM tags WHERE id = 'bootstrap-5';
+DELETE FROM tags WHERE id = 'bootstrap-5'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'bootstrap');
 
 -- `worldskills` -> `world-skills`: defis üslubu bütün digər id-lərdədir.
-INSERT INTO tags (id, name, category_id) VALUES ('world-skills', 'WorldSkills', 'organizations')
+INSERT INTO tags (id, name, category_id)
+SELECT 'world-skills', 'WorldSkills', 'organizations'
+WHERE EXISTS (SELECT 1 FROM tag_categories WHERE id = 'organizations')
 ON CONFLICT (id) DO NOTHING;
-UPDATE tags SET name = 'WorldSkills', category_id = 'organizations' WHERE id = 'world-skills';
+UPDATE tags SET name = 'WorldSkills', category_id = 'organizations' WHERE id = 'world-skills'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'organizations');
 INSERT INTO item_tags (item_id, tag_id)
 SELECT item_id, 'world-skills' FROM item_tags WHERE tag_id = 'worldskills'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'world-skills')
 ON CONFLICT DO NOTHING;
-DELETE FROM tags WHERE id = 'worldskills';
+DELETE FROM tags WHERE id = 'worldskills'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'world-skills');
 
 -- `database_administration` -> `database-administration`: alt xətt bu bazada
 -- yeganə idi.
 INSERT INTO tags (id, name, category_id)
-VALUES ('database-administration', 'Database Administration', 'data')
+SELECT 'database-administration', 'Database Administration', 'data'
+WHERE EXISTS (SELECT 1 FROM tag_categories WHERE id = 'data')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO item_tags (item_id, tag_id)
 SELECT item_id, 'database-administration' FROM item_tags WHERE tag_id = 'database_administration'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'database-administration')
 ON CONFLICT DO NOTHING;
-DELETE FROM tags WHERE id = 'database_administration';
+DELETE FROM tags WHERE id = 'database_administration'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'database-administration');
 
 -- `gemini-ai` -> `gemini`: eyni model, iki ad.
-INSERT INTO tags (id, name, category_id) VALUES ('gemini', 'Gemini', 'ai_ml')
+INSERT INTO tags (id, name, category_id)
+SELECT 'gemini', 'Gemini', 'ai_ml'
+WHERE EXISTS (SELECT 1 FROM tag_categories WHERE id = 'ai_ml')
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO item_tags (item_id, tag_id)
 SELECT item_id, 'gemini' FROM item_tags WHERE tag_id = 'gemini-ai'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'gemini')
 ON CONFLICT DO NOTHING;
-DELETE FROM tags WHERE id = 'gemini-ai';
+DELETE FROM tags WHERE id = 'gemini-ai'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'gemini');
 
 -- `entrepreneurship` -> `entrepreneur`: biri sahə, biri adam, amma saytda
 -- ikisi eyni şeyi süzür.
-INSERT INTO tags (id, name, category_id) VALUES ('entrepreneur', 'Entrepreneurship', 'common')
+INSERT INTO tags (id, name, category_id)
+SELECT 'entrepreneur', 'Entrepreneurship', 'common'
+WHERE EXISTS (SELECT 1 FROM tag_categories WHERE id = 'common')
 ON CONFLICT (id) DO NOTHING;
 UPDATE tags SET name = 'Entrepreneurship' WHERE id = 'entrepreneur';
 INSERT INTO item_tags (item_id, tag_id)
 SELECT item_id, 'entrepreneur' FROM item_tags WHERE tag_id = 'entrepreneurship'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'entrepreneur')
 ON CONFLICT DO NOTHING;
-DELETE FROM tags WHERE id = 'entrepreneurship';
+DELETE FROM tags WHERE id = 'entrepreneurship'
+  AND EXISTS (SELECT 1 FROM tags WHERE id = 'entrepreneur');
 
 -- ---------------------------------------------------------------------------
 -- 4. QALAN KATEQORİYASIZ TEQLƏR YERİNƏ QOYULUR
 -- ---------------------------------------------------------------------------
 
 -- proqramlaşdırma dilləri
-UPDATE tags SET category_id = 'programming_languages' WHERE id IN ('kotlin');
+UPDATE tags SET category_id = 'programming_languages' WHERE id IN ('kotlin')
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'programming_languages');
 
 -- çərçivələr və kitabxanalar
 UPDATE tags SET category_id = 'frameworks' WHERE id IN (
     'compose-multiplatform', 'ktor', 'koin', 'room-kmp', 'kmp',
     'libgdx', 'gwt', 'threejs', 'framer-motion', 'chart-js',
     'datatables', 'jquery'
-);
+)
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'frameworks');
 
 -- mühəndislik anlayışları
 UPDATE tags SET category_id = 'software_engineering' WHERE id IN (
     'mvc-pattern', 'coroutines', 'sftp-deploy', 'game-development'
-);
+)
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'software_engineering');
 
 -- xidmətlər
-UPDATE tags SET category_id = 'services' WHERE id IN ('github-actions', 'sms-gateway');
+UPDATE tags SET category_id = 'services' WHERE id IN ('github-actions', 'sms-gateway')
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'services');
 
 -- alətlər və apparat
-UPDATE tags SET category_id = 'tools' WHERE id IN ('gradle', 'jest', 'raspberry-pi');
+UPDATE tags SET category_id = 'tools' WHERE id IN ('gradle', 'jest', 'raspberry-pi')
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'tools');
 
 -- akademik fənlər — kriptoqrafiya anlayışları
 UPDATE tags SET category_id = 'academic' WHERE id IN (
     'aes', 'rsa', 'symmetric', 'asymmetric', 'cipher-block-modes'
-);
+)
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'academic');
 
 -- ümumi maraq sahələri
 UPDATE tags SET category_id = 'common' WHERE id IN (
     'agritech', 'solar-power', 'scientific', 'desktop-gaming',
     'technical-interview'
-);
+)
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'common');
 
 -- `kdc` sahibin öz layihəsinin adıdır — `guardian-x` kimi, o da
 -- `organizations`-dadır. İkisi də «kimin işi» sualına cavab verir.
-UPDATE tags SET category_id = 'organizations' WHERE id = 'kdc';
+UPDATE tags SET category_id = 'organizations' WHERE id = 'kdc'
+  AND EXISTS (SELECT 1 FROM tag_categories WHERE id = 'organizations');
 
 -- ---------------------------------------------------------------------------
 -- 5. TEQ ADLARI — BÖYÜK-KİÇİK HƏRF VƏ MARKA YAZILIŞI
