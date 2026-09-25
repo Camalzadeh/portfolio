@@ -28,6 +28,7 @@ import { unstable_cache } from 'next/cache';
 
 import { ACADEMIC_CATEGORIES } from '@/lib/academic-categories';
 import { query } from '@/lib/db';
+import type { Lang } from '@/lib/lang-shared';
 import { PORTFOLIO_TAG } from '@/lib/portfolio-data';
 
 // Keş açarı KÖHNƏ QAT İLƏ EYNİDİR və bu vacibdir: admin paneli nəyisə
@@ -193,6 +194,42 @@ function toItem(row: Row, tags: SiteTag[], media: SiteMedia[]): SiteItem {
     };
 }
 
+interface TranslationRow {
+    item_id: string;
+    title: string | null;
+    description: string | null;
+}
+
+/**
+ * Tərcüməni elementin üstünə qoyur — sahə-sahə, boş olan sahə İNGİLİSCƏ qalır.
+ *
+ * ⚠️ 2026-09-25-ə qədər bu qat `item_translations`-a ümumiyyətlə baxmırdı:
+ * panel cədvəli yazırdı, axtarış oxuyurdu, sayt isə göstərmirdi. Yəni AZ-a
+ * keçəndə element mətni cədvəldə nə olursa olsun ingiliscə qalırdı.
+ *
+ * Qərarlar:
+ *   * YALNIZ AZ oxunur. `items.title` ingiliscə mətnin mənbəyidir; `en`
+ *     sətri varsa belə ona baxılmır — yoxsa bu dəyişiklik ingiliscə canlı
+ *     saytın mətnini də səssizcə dəyişə bilərdi, və hostdakı `en` sətirləri
+ *     sayılmadan bunu deməyə əsas yoxdur.
+ *   * `summary`-nin tərcümə sütunu YOXDUR. AZ təsviri varsa ingiliscə
+ *     `summary` atılır və kart mətni AZ təsvirin ilk cümləsindən gəlir —
+ *     AZ səhifədə ingiliscə kart mətni iki dilin qarışığı olardı.
+ *   * Başlığı olan, təsviri olmayan tərcümə qismən keçir: başlıq AZ,
+ *     təsvir və `summary` ingiliscə. Mətni olmayan yerə mətn uydurulmur.
+ */
+function translate(row: Row, t: TranslationRow | undefined): Row {
+    if (!t) return row;
+    const title = t.title?.trim() ? t.title : null;
+    const description = t.description?.trim() ? t.description : null;
+    return {
+        ...row,
+        title: title ?? row.title,
+        description: description ?? row.description,
+        summary: description ? null : row.summary,
+    };
+}
+
 /**
  * Bir neçə elementin teqlərini və mediasını İKİ sorğu ilə gətirir.
  *
@@ -200,11 +237,11 @@ function toItem(row: Row, tags: SiteTag[], media: SiteMedia[]): SiteItem {
  * sorğu deməkdir. Hovuzda cəmi dörd bağlantı var (klaster büdcəsi), yəni bu,
  * yalnız yavaş deyil — yüklənmə altında bağlantı gözləməsi yaradır.
  */
-async function attach(rows: Row[]): Promise<SiteItem[]> {
+async function attach(rows: Row[], lang: Lang): Promise<SiteItem[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
 
-    const [tagRows, mediaRows] = await Promise.all([
+    const [tagRows, mediaRows, translationRows] = await Promise.all([
         query<{ item_id: string; id: string; name: string; category_id: string }>(`
             SELECT it.item_id, t.id, t.name, t.category_id
             FROM item_tags it
@@ -221,6 +258,12 @@ async function attach(rows: Row[]): Promise<SiteItem[]> {
             WHERE item_id = ANY($1)
             ORDER BY item_id, sort_index, id
         `, [ids]),
+        // Üçüncü sorğu yalnız AZ üçün — bax `translate`.
+        lang === 'en' ? Promise.resolve([]) : query<TranslationRow>(`
+            SELECT item_id, title, description
+            FROM item_translations
+            WHERE item_id = ANY($1) AND lang = $2
+        `, [ids, lang]),
     ]);
 
     const tagsBy = new Map<string, SiteTag[]>();
@@ -243,7 +286,13 @@ async function attach(rows: Row[]): Promise<SiteItem[]> {
         mediaBy.set(r.item_id, list);
     }
 
-    return rows.map((r) => toItem(r, tagsBy.get(r.id) ?? [], mediaBy.get(r.id) ?? []));
+    const translationBy = new Map(translationRows.map((r) => [r.item_id, r]));
+
+    return rows.map((r) => toItem(
+        translate(r, translationBy.get(r.id)),
+        tagsBy.get(r.id) ?? [],
+        mediaBy.get(r.id) ?? [],
+    ));
 }
 
 // ---------------------------------------------------------------------------
@@ -258,7 +307,7 @@ export interface HomeData {
     latestYear: number | null;
 }
 
-async function getHomeDataUncached(): Promise<HomeData> {
+async function getHomeDataUncached(lang: Lang = 'en'): Promise<HomeData> {
     const [featuredRows, experienceRows, skillRows, countRows] = await Promise.all([
         query<Row>(`
             SELECT ${ITEM_COLUMNS} FROM items
@@ -291,7 +340,9 @@ async function getHomeDataUncached(): Promise<HomeData> {
         `),
     ]);
 
-    const [featured, experience] = await Promise.all([attach(featuredRows), attach(experienceRows)]);
+    const [featured, experience] = await Promise.all([
+        attach(featuredRows, lang), attach(experienceRows, lang),
+    ]);
 
     const byType = new Map(countRows.map((r) => [r.type, Number(r.n)]));
     const skillCount = await query<{ n: string }>(
@@ -322,20 +373,22 @@ export const getHomeData = unstable_cache(getHomeDataUncached, ['site-home'], CA
 // siyahılar
 // ---------------------------------------------------------------------------
 
-async function getByTypeUncached(type: ItemType): Promise<SiteItem[]> {
+async function getByTypeUncached(type: ItemType, lang: Lang): Promise<SiteItem[]> {
     const rows = await query<Row>(`
         SELECT ${ITEM_COLUMNS} FROM items
         WHERE published AND type = $1
         ORDER BY date_year DESC NULLS LAST, date_month DESC NULLS LAST, sort_index, id
     `, [type]);
-    return attach(rows);
+    return attach(rows, lang);
 }
 
+// `lang` arqumentdir, yəni `unstable_cache` onu keş açarına özü qatır —
+// EN və AZ siyahıları ayrı saxlanılır.
 export const getProjects = unstable_cache(
-    () => getByTypeUncached('project'), ['site-projects'], CACHE,
+    (lang: Lang = 'en') => getByTypeUncached('project', lang), ['site-projects'], CACHE,
 );
 export const getExperience = unstable_cache(
-    () => getByTypeUncached('experience'), ['site-experience'], CACHE,
+    (lang: Lang = 'en') => getByTypeUncached('experience', lang), ['site-experience'], CACHE,
 );
 
 // ---------------------------------------------------------------------------
@@ -362,13 +415,13 @@ export interface CredentialArchive {
  * Element sayı yüzlərlə olsaydı, doğru cavab sorğu parametrləri ilə serverdə
  * səhifələmək olardı.
  */
-async function getCredentialsUncached(): Promise<CredentialArchive> {
+async function getCredentialsUncached(lang: Lang = 'en'): Promise<CredentialArchive> {
     const rows = await query<Row>(`
         SELECT ${ITEM_COLUMNS} FROM items
         WHERE published AND type = 'academic'
         ORDER BY date_year DESC NULLS LAST, date_month DESC NULLS LAST, sort_index, id
     `);
-    const items = await attach(rows);
+    const items = await attach(rows, lang);
 
     const catCount = new Map<string, number>();
     const yearCount = new Map<number, number>();
@@ -409,36 +462,36 @@ export const getCredentials = unstable_cache(getCredentialsUncached, ['site-cred
 // tək element
 // ---------------------------------------------------------------------------
 
-async function getItemUncached(id: string): Promise<SiteItem | null> {
+async function getItemUncached(id: string, lang: Lang): Promise<SiteItem | null> {
     const rows = await query<Row>(
         `SELECT ${ITEM_COLUMNS} FROM items WHERE id = $1 AND published`, [id],
     );
     if (rows.length === 0) return null;
-    const [item] = await attach(rows);
+    const [item] = await attach(rows, lang);
     return item ?? null;
 }
 
 // Keş açarında `id` VAR — `unstable_cache` arqumentləri açarın bir hissəsi
 // kimi götürür, amma açar massivinə də yazılır ki, keş açarı oxunaqlı olsun
 // və eyni funksiya iki fərqli element üçün eyni sətri qaytarmasın.
-export function getItem(id: string): Promise<SiteItem | null> {
-    return unstable_cache(() => getItemUncached(id), ['site-item', id], CACHE)();
+export function getItem(id: string, lang: Lang = 'en'): Promise<SiteItem | null> {
+    return unstable_cache(() => getItemUncached(id, lang), ['site-item', id, lang], CACHE)();
 }
 
 /** Eyni növdən qonşu elementlər — detal səhifəsinin altındakı "daha nə var". */
-async function getSiblingsUncached(type: ItemType, excludeId: string): Promise<SiteItem[]> {
+async function getSiblingsUncached(type: ItemType, excludeId: string, lang: Lang): Promise<SiteItem[]> {
     const rows = await query<Row>(`
         SELECT ${ITEM_COLUMNS} FROM items
         WHERE published AND type = $1 AND id <> $2
         ORDER BY date_year DESC NULLS LAST, sort_index, id
         LIMIT 3
     `, [type, excludeId]);
-    return attach(rows);
+    return attach(rows, lang);
 }
 
-export function getSiblings(type: ItemType, excludeId: string): Promise<SiteItem[]> {
+export function getSiblings(type: ItemType, excludeId: string, lang: Lang = 'en'): Promise<SiteItem[]> {
     return unstable_cache(
-        () => getSiblingsUncached(type, excludeId), ['site-siblings', type, excludeId], CACHE,
+        () => getSiblingsUncached(type, excludeId, lang), ['site-siblings', type, excludeId, lang], CACHE,
     )();
 }
 
@@ -476,7 +529,7 @@ async function getSkillMatrixUncached(): Promise<SkillCategory[]> {
 export const getSkillMatrix = unstable_cache(getSkillMatrixUncached, ['site-skills'], CACHE);
 
 /** Bir teqə bağlı bütün elementlər — teq səhifəsi və `TagExplorer` üçün. */
-async function getItemsByTagUncached(tagId: string): Promise<SiteItem[]> {
+async function getItemsByTagUncached(tagId: string, lang: Lang): Promise<SiteItem[]> {
     const rows = await query<Row>(`
         SELECT ${ITEM_COLUMNS} FROM items i
         WHERE i.published AND EXISTS (
@@ -484,11 +537,11 @@ async function getItemsByTagUncached(tagId: string): Promise<SiteItem[]> {
         )
         ORDER BY i.date_year DESC NULLS LAST, i.sort_index, i.id
     `, [tagId]);
-    return attach(rows);
+    return attach(rows, lang);
 }
 
-export function getItemsByTag(tagId: string): Promise<SiteItem[]> {
+export function getItemsByTag(tagId: string, lang: Lang = 'en'): Promise<SiteItem[]> {
     return unstable_cache(
-        () => getItemsByTagUncached(tagId), ['site-tag-items', tagId], CACHE,
+        () => getItemsByTagUncached(tagId, lang), ['site-tag-items', tagId, lang], CACHE,
     )();
 }

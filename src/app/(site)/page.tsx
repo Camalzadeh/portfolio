@@ -28,10 +28,11 @@ import { profilePhoto, readSettings } from '@/lib/site-settings';
 // yeri filtrlənən arxivdir (`/academic`).
 
 export default async function HomePage() {
-    const [{ lang, t }, home, credentials, rawSettings, cvEn, cvAz] = await Promise.all([
-        getTranslator(),
-        getHomeData(),
-        getCredentials(),
+    // Dil əvvəlcə oxunur, çünki element mətnləri dilə görə gəlir (AZ tərcümə).
+    const { lang, t } = await getTranslator();
+    const [home, credentials, rawSettings, cvEn, cvAz] = await Promise.all([
+        getHomeData(lang),
+        getCredentials(lang),
         getSettings(),
         getActiveCvVersion('en'),
         getActiveCvVersion('az'),

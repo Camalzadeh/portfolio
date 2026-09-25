@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 
 import ItemDetail from '@/components/site/ItemDetail';
-import { getTranslator } from '@/lib/lang';
+import { getLang, getTranslator } from '@/lib/lang';
 import { cardText, detailString, getItem, getSiblings } from '@/lib/site-data';
 
 // Bir təcrübə qeydinin səhifəsi.
@@ -18,7 +18,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { id } = await params;
-    const item = await getItem(id);
+    const item = await getItem(id, await getLang());
     if (!item || item.type !== 'experience') return { title: 'Not found' };
 
     const role = detailString(item.details, 'position');
@@ -32,11 +32,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ExperienceItemPage({ params }: Props) {
     const { id } = await params;
-    const [{ lang, t }, item] = await Promise.all([getTranslator(), getItem(id)]);
+    const { lang, t } = await getTranslator();
+    const item = await getItem(id, lang);
 
     if (!item || item.type !== 'experience') notFound();
 
-    const siblings = await getSiblings('experience', item.id);
+    const siblings = await getSiblings('experience', item.id, lang);
 
     return (
         <ItemDetail

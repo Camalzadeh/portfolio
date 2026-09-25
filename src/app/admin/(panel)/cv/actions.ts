@@ -66,9 +66,11 @@ export async function createCvVersionAction(formData: FormData): Promise<void> {
         }
 
         const [projects, experience, credentials, rawSettings] = await Promise.all([
-            getProjects(),
-            getExperience(),
-            getCredentials(),
+            // CV-nin dilində — AZ versiya AZ tərcümələri götürür, olmayan
+            // yerdə ingiliscə qalır.
+            getProjects(lang),
+            getExperience(lang),
+            getCredentials(lang),
             getSettings(),
         ]);
 

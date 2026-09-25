@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 
 import ItemDetail from '@/components/site/ItemDetail';
-import { getTranslator } from '@/lib/lang';
+import { getLang, getTranslator } from '@/lib/lang';
 import { cardText, getItem, getSiblings, itemHref } from '@/lib/site-data';
 
 // Bir akademik qeydin səhifəsi.
@@ -22,7 +22,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { id } = await params;
-    const item = await getItem(id);
+    const item = await getItem(id, await getLang());
     if (!item || item.type !== 'academic') return { title: 'Not found' };
 
     return { title: item.title, description: cardText(item) || undefined };
@@ -30,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function AcademicItemPage({ params }: Props) {
     const { category, id } = await params;
-    const [{ lang, t }, item] = await Promise.all([getTranslator(), getItem(id)]);
+    const { lang, t } = await getTranslator();
+    const item = await getItem(id, lang);
 
     if (!item || item.type !== 'academic') notFound();
 
@@ -41,7 +42,7 @@ export default async function AcademicItemPage({ params }: Props) {
     const canonical = itemHref(item.type, item.id, item.subtype);
     if (category !== (item.subtype ?? 'other')) permanentRedirect(canonical);
 
-    const siblings = await getSiblings('academic', item.id);
+    const siblings = await getSiblings('academic', item.id, lang);
 
     return (
         <ItemDetail

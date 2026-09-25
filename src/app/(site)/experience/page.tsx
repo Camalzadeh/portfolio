@@ -21,7 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ExperiencePage() {
-    const [{ lang, t }, items] = await Promise.all([getTranslator(), getExperience()]);
+    const { lang, t } = await getTranslator();
+    const items = await getExperience(lang);
 
     return (
         <section className="wrap py-16 sm:py-20">

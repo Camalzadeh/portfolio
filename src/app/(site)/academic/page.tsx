@@ -18,11 +18,8 @@ export default async function AcademicPage({
 }: {
     searchParams: Promise<Filters>;
 }) {
-    const [{ lang, t }, archive, filters] = await Promise.all([
-        getTranslator(),
-        getCredentials(),
-        searchParams,
-    ]);
+    const { lang, t } = await getTranslator();
+    const [archive, filters] = await Promise.all([getCredentials(lang), searchParams]);
 
     return (
         <section className="wrap py-16 sm:py-20">
