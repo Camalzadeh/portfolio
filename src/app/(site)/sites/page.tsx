@@ -49,7 +49,7 @@ const KNOWN_NOTES: Record<string, string> = {
     vercel: 'sites.note_vercel',
 };
 
-/** `https://kdc.inmytime.me` -> `kdc.inmytime.me`. Ekranda sxem lazım deyil. */
+/** `https://kdc.jamalzadeh.me` -> `kdc.jamalzadeh.me`. Ekranda sxem lazım deyil. */
 function host(url: string): string {
     return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 }

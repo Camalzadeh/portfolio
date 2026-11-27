@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 
+import { SITE_URL } from '@/lib/site-url';
+
 // `robots.txt`.
 //
 // Əvvəl bu fayl YOX İDİ. Admin panelinin indeksləşməməsi yalnız
@@ -19,6 +21,6 @@ export default function robots(): MetadataRoute.Robots {
                 disallow: ['/admin', '/api/'],
             },
         ],
-        sitemap: 'https://jamalzadeh.inmytime.me/sitemap.xml',
+        sitemap: `${SITE_URL}/sitemap.xml`,
     };
 }

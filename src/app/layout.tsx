@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono, Source_Serif_4 } from 'next/font/google';
 import { cookies } from 'next/headers';
 
 import { LANG_COOKIE, normaliseLang } from '@/lib/lang-shared';
+import { SITE_URL } from '@/lib/site-url';
 
 import './globals.css';
 
@@ -61,7 +62,7 @@ export const metadata: Metadata = {
     description:
         'Production Flutter apps and the Django/PostgreSQL backends behind them. '
         + 'Projects, experience and credentials, with the documents attached.',
-    metadataBase: new URL('https://jamalzadeh.inmytime.me'),
+    metadataBase: new URL(SITE_URL),
     openGraph: {
         type: 'profile',
         siteName: 'Humbat Jamalov',

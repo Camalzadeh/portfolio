@@ -134,6 +134,19 @@ cannot appear at several addresses.
 **A missing page now returns 404.** It used to render "Project Not Found" with status 200,
 which means a search engine treated every mistyped URL as a real page.
 
+### The site's own address
+
+**2026-11-27:** the site moved from `jamalzadeh.inmytime.me` to **`jamalzadeh.me`** (the apex is
+canonical, `www.` redirects to it, and the old name answers with a 301 to the new one). The
+address lives in one place, `src/lib/site-url.ts`, and `metadataBase`, `sitemap.xml`,
+`robots.txt` and the Word document's metadata all read it. Before, it was written out in four
+files, and the move meant finding all four by hand.
+
+The address also lives in **data** — the `/sites` rows and this site's own project entry — and
+in the **published CV files**. Those were changed separately: migration `0010` for the rows (see
+`db/README.md`), and the links inside `public/cv/*.pdf` / `*.docx` were rewritten in place (see
+[the archive](#the-archive)).
+
 ### Design
 
 Ink on paper, one accent, light by default — the opposite of what was here before (teal on near
@@ -417,6 +430,15 @@ because 27 of the 37 items are academic. A CV for a backend role should not open
 "Olympiad".
 
 ### The archive
+
+**2026-11-27 — links inside the ready files point at the new address.** The PDFs and Word
+files in `public/cv/` were made by the owner in Word / LibreOffice, so there is no generator to
+re-run. The hyperlinks were rewritten in place instead: in each PDF only the `/URI` of the link
+annotations changed (every page rendered before and after and compared — identical), in each
+DOCX only the relationship targets and field codes. The address was never visible text, only
+link targets. ⚠️ The Word **originals** the owner keeps outside the repository still carry the
+old links, so the next export from them brings the old address back — fix the hyperlinks there
+before exporting again. The old name redirects to the new one, so a stale link is not dead.
 
 `/cv` lists every CV marked public. It exists because the owner does not keep one CV — there are
 seventeen, one per role, and a Flutter team and a backend team do not read the same page. They

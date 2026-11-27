@@ -191,6 +191,25 @@ the second line of defence rather than the error the owner sees.
 
 `ON DELETE CASCADE` on `site_id`: a route with no site belongs to nothing.
 
+### 0010_domain_move.sql
+
+The sites moved to new domains on 2026-11-27, this one included (`jamalzadeh.inmytime.me` →
+`jamalzadeh.me`). `0006` and `0009` wrote the old addresses into `sites.url` and into
+`items.details.web_url`, and they cannot be edited — they have shipped and the runner checks
+their checksum. So a fresh database still writes the old addresses first, and `0010` corrects
+them.
+
+**Only a row that still holds the old value changes.** Both columns are edited in the panel; if
+the owner has already typed something else, `WHERE rtrim(url, '/') = <old>` does not match and
+the edit survives. A trailing slash on the old value counts as the old value.
+
+It is only `UPDATE … WHERE`, so an empty database (CI runs migrations before any import) matches
+nothing and passes, and a second run finds nothing to change. Measured on PostgreSQL 18, both
+orders: all ten files on an empty database, and `0001`+`0002` → import → `0003`…`0009` → a
+hand-edited `kdc` row → `0010`, where the hand edit was left alone.
+
+`inmytime.me` and `astem.inmytime.me` did not move and are not in the list.
+
 ## Importing content
 
 ```bash

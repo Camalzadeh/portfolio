@@ -11,6 +11,7 @@ import {
 import type { CvMode, CvSnapshot } from '@/lib/cv-data';
 import type { Lang } from '@/lib/lang-shared';
 import { estimateCvScale } from '@/lib/cv-fit';
+import { SITE_HOST } from '@/lib/site-url';
 import { upperCase } from '@/lib/text-case';
 
 // CV-nin DOCX variantı.
@@ -252,7 +253,7 @@ export async function renderCvDocx(
     const doc = new Document({
         creator: snapshot.name,
         title: `${snapshot.name} — CV`,
-        description: 'jamalzadeh.inmytime.me',
+        description: SITE_HOST,
         styles: {
             default: {
                 document: {

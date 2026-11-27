@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { getCredentials, getExperience, getProjects } from '@/lib/site-data';
+import { SITE_URL } from '@/lib/site-url';
 
 // `sitemap.xml`.
 //
@@ -14,7 +15,7 @@ import { getCredentials, getExperience, getProjects } from '@/lib/site-data';
 // səhifəsində baş vermişdi.
 export const dynamic = 'force-dynamic';
 
-const BASE = 'https://jamalzadeh.inmytime.me';
+const BASE = SITE_URL;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [projects, experience, credentials] = await Promise.all([

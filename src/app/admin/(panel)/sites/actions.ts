@@ -35,8 +35,8 @@ export async function saveSiteAction(formData: FormData): Promise<void> {
         const title = requireText(formData.get('title'), 'Ad');
         const url = requireText(formData.get('url'), 'Ünvan').trim();
 
-        // Ünvan HƏQİQƏTƏN ünvan olmalıdır. Yoxlama olmasaydı, "maktap.inmytime.me"
-        // kimi bir sətir saytda `/maktap.inmytime.me` nisbi linkinə çevrilərdi
+        // Ünvan HƏQİQƏTƏN ünvan olmalıdır. Yoxlama olmasaydı, "maktap.study"
+        // kimi bir sətir saytda `/maktap.study` nisbi linkinə çevrilərdi
         // və heç yerə aparmazdı.
         if (!/^https?:\/\//.test(url)) {
             throw new AdminError('Ünvan http:// və ya https:// ilə başlamalıdır.');
