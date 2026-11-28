@@ -210,6 +210,23 @@ hand-edited `kdc` row → `0010`, where the hand edit was left alone.
 
 `inmytime.me` and `astem.inmytime.me` did not move and are not in the list.
 
+### 0011_icpc_2027.sql
+
+Two new achievements, `icpc-2027-qualification` (11 Oct 2026) and `icpc-2027-regional`
+(8 Nov 2026), with their six certificates under `public/fixed_data/academic/extra_activities/`,
+plus a Play Store link on `azira-mobile`.
+
+**The year in the id is the ICPC season, not the contest year.** The file `2027-ICPC …` says
+"The 2026 ICPC Azerbaijan Qualification, 11 October 2026" inside, and the older items follow the
+same naming (`icpc-2026-qualification` is October 2025). The id and title keep the season; the
+date columns hold the contest day read from the certificate.
+
+Items are `ON CONFLICT DO NOTHING`, translations and tags go through `WHERE EXISTS`, and media has
+no unique key, so `NOT EXISTS` on `(item_id, storage_path)` keeps a second run from duplicating a
+file. The AZira link is written only while `play_store_url` is empty. Measured on PostgreSQL 18:
+all eleven files on an empty database (no tags, so no `item_tags` — passes), and `0001`+`0002` →
+import → `0003`…`0011` → `0011` again: 4 + 2 media, 11 tags each, no duplicates.
+
 ## Importing content
 
 ```bash
