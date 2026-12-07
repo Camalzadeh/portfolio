@@ -288,6 +288,24 @@ thirteen files on an empty database (passes; 0012's items are updated, `maktap-f
 created), and `0001`+`0002` → import → `0003`…`0012` → `0013` → the file again by hand: four
 experience entries in order, no duplicate translations, media or tags.
 
+### 0014_cv_full_stack_academic.sql
+
+After 0013 shipped, the new CV files were in the image but their `cv_versions` rows were waiting
+for the panel's import button, so the site's main CV was still the old "Kompakt — Elachi". The owner
+asked for the site to show two CVs and nothing else, so this one step is a migration rather than
+the button:
+
+1. Creates the `file` rows **Full Stack** and **Academic** (en) if absent — same key as
+   `cv-import.ts` (kind + label + lang), so pressing the button later updates instead of
+   duplicating — and points them at `cv/humbat-jamalov-full-stack.pdf` / `-academic.pdf`.
+2. Hides and deactivates **every other version** (nothing is deleted; the panel shows them again).
+3. Makes Full Stack the active English CV. No Azerbaijani CV stays active; the front page falls back
+   to English.
+
+Measured on PostgreSQL 18: all fourteen files on an empty database (two public rows, Full Stack
+active), and on a database with the 2026-09 archive imported and Elachi active (same result; the
+file run again by hand changes nothing).
+
 ## Importing content
 
 ```bash

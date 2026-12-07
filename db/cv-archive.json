@@ -19,7 +19,7 @@
         "pdf": "cv/humbat-jamalov-compact-elachi.pdf",
         "docx": "cv/humbat-jamalov-compact-elachi.docx",
         "active": false,
-        "public": true
+        "public": false
     },
     {
         "label": "Kompakt",
