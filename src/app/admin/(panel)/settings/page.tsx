@@ -82,6 +82,33 @@ export default async function SettingsPage({
                         </div>
                     </div>
 
+                    <div className="grid gap-3 md:grid-cols-3">
+                        <div>
+                            <label className="adm-label" htmlFor="scholar">Google Scholar</label>
+                            <input
+                                id="scholar" name="scholar" className="adm-input"
+                                defaultValue={known.socials.scholar ?? ''}
+                                placeholder="https://scholar.google.com/citations?user=…"
+                            />
+                        </div>
+                        <div>
+                            <label className="adm-label" htmlFor="orcid">ORCID</label>
+                            <input
+                                id="orcid" name="orcid" className="adm-input"
+                                defaultValue={known.socials.orcid ?? ''}
+                                placeholder="https://orcid.org/0000-…"
+                            />
+                        </div>
+                        <div>
+                            <label className="adm-label" htmlFor="researchgate">ResearchGate</label>
+                            <input
+                                id="researchgate" name="researchgate" className="adm-input"
+                                defaultValue={known.socials.researchgate ?? ''}
+                                placeholder="https://www.researchgate.net/profile/…"
+                            />
+                        </div>
+                    </div>
+
                     <p className="adm-hint">
                         Boş buraxılan sahə saytda GÖRÜNMÜR — linki silmək üçün sadəcə sahəni
                         boşalt. E-poçt həm də ana səhifədəki əlaqə blokunu idarə edir: boş

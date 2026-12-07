@@ -5,34 +5,62 @@ import SectionHead from '@/components/site/SectionHead';
 import { getActiveCvVersion } from '@/lib/cv-data';
 import { getTranslator } from '@/lib/lang';
 import { getSettings } from '@/lib/portfolio-data';
-import { cardText, detailString, formatDate, getCredentials, getHomeData } from '@/lib/site-data';
+import { cardText, detailString, formatDate, getHomeData, type SiteItem } from '@/lib/site-data';
 import { profilePhoto, readSettings } from '@/lib/site-settings';
 
 // Ana səhifə. SERVER komponentidir — brauzerə bu səhifədən heç bir JS getmir.
 //
-// NƏ DƏYİŞDİ VƏ NİYƏ
+// NƏ DƏYİŞDİ VƏ NİYƏ (2026-12-07)
 //
-// Köhnə ana səhifə otuz yeddi elementin hamısını bir yerə yığırdı: hero,
-// "identity" mətni, bacarıq matrisi, CV, və saytın tam xəritəsi. Bu səhifənin
-// oxucusu isə bəllidir — işə götürən adam, ilk otuz saniyə. Ona lazım olan
-// sıra budur:
+// Sahib: «tədqiqatçıların portfoliosuna bənzəsin, sadə olsun». Tədqiqatçı
+// səhifəsinin forması məlumdur — ad, bir sətir başlıq, qısa bio, profil
+// linkləri (e-poçt, CV, Google Scholar, GitHub…), sonra nəşrlər, təcrübə və
+// layihələr. Sıra budur:
 //
-//   1. kimdir, nə edir, işə hazırdırmı        -> giriş
-//   2. nə qurub                                -> seçilmiş işlər
-//   3. harada işləyib                          -> xronologiya
-//   4. nə bilir və SÜBUTU nədir                -> bacarıqlar (həqiqi sayğacla)
-//   5. sənədlər                                -> akademik qeydlər (link)
-//   6. CV                                      -> yükləmə
+//   1. kimdir, nə edir, haradan tapılır   -> giriş + profil linkləri
+//   2. nə yazıb                            -> nəşrlər (`details.venue` olanlar)
+//   3. harada işləyib                      -> təcrübə (dörd iş)
+//   4. nə qurub                            -> seçilmiş layihələr
+//   5. qalanı                              -> akademik arxiv və CV arxivi (link)
 //
-// Akademik 27 element bu səhifədən ÇIXARILDI. Onlar sübutdur, giriş deyil —
-// yeri filtrlənən arxivdir (`/academic`).
+// ÇIXARILANLAR: rəqəm sətri (layihə/qeyd/bacarıq sayı), bacarıq teqləri və
+// kateqoriya sayğacları. Onlar hər yeni qeyddə dəyişən rəqəmlərdir və heç biri
+// «bu adam nə edir» sualına cavab vermir; sübut elə qeydlərin özüdür və
+// `/academic`-də filtrlənir.
+
+/** Müəllif sətrində sahibin adını qalın edir — nəşr siyahılarının adəti. */
+function Authors({ text }: { text: string }) {
+    const parts = text.split(/(H\. Jamalov)/);
+    return (
+        <>
+            {parts.map((part, i) =>
+                part === 'H. Jamalov'
+                    ? <strong key={i} className="font-semibold text-ink">{part}</strong>
+                    : <span key={i}>{part}</span>,
+            )}
+        </>
+    );
+}
+
+/** Nəşrin linkləri: DOI/xarici səhifə və PDF. Hər media sətri bir link. */
+function publicationLinks(item: SiteItem): { label: string; href: string }[] {
+    return item.media.flatMap((m) => {
+        if (m.externalUrl) {
+            const label = /doi\.org|springer|zenodo/i.test(m.externalUrl) ? 'DOI' : (m.title ?? 'Link');
+            return [{ label, href: m.externalUrl }];
+        }
+        if (m.kind === 'pdf' && m.storagePath) {
+            return [{ label: 'PDF', href: encodeURI(`/${m.storagePath}`) }];
+        }
+        return [];
+    });
+}
 
 export default async function HomePage() {
     // Dil əvvəlcə oxunur, çünki element mətnləri dilə görə gəlir (AZ tərcümə).
     const { lang, t } = await getTranslator();
-    const [home, credentials, rawSettings, cvEn, cvAz] = await Promise.all([
+    const [home, rawSettings, cvEn, cvAz] = await Promise.all([
         getHomeData(lang),
-        getCredentials(lang),
         getSettings(),
         getActiveCvVersion('en'),
         getActiveCvVersion('az'),
@@ -45,170 +73,165 @@ export default async function HomePage() {
     const currentOrg = current ? detailString(current.details, 'organization') : null;
     const currentRole = current ? detailString(current.details, 'position') : null;
 
-    // Sayğaclar BAZADAN gəlir, əl ilə yazılmır. Köhnə saytda bu rəqəmlər
-    // komponentin içində sabit idi və data dəyişəndə köhnəlirdi.
-    const stats = [
-        { value: home.counts.projects,   label: t('stats.projects') },
-        { value: home.counts.experience, label: t('stats.experience') },
-        { value: home.counts.academic,   label: t('stats.academic') },
-        { value: home.counts.skills,     label: t('stats.skills') },
-    ];
+    // CV: paneldə AKTİV edilmiş versiya (saytın dilində, yoxsa ingiliscə), o da
+    // yoxdursa `settings.cv`-dəki köhnə fayl. Üçüncü pillə geri uyğunluq
+    // üçündür — versiya sistemindən əvvəl sayt `public/cv/*.pdf` göstərirdi.
+    const cv = (lang === 'az' ? cvAz ?? cvEn : cvEn ?? cvAz) ?? null;
+    const legacyFile = settings.cv.en ?? settings.cv.az;
+    const cvHref = cv
+        ? `/cv/download/${cv.id}/pdf`
+        : legacyFile ? encodeURI(`/cv/${legacyFile}`) : null;
 
-    // CV üç mənbədən gələ bilər və sıra vacibdir:
-    //
-    //   1. paneldə AKTİV edilmiş versiya  -> `/cv/<dil>` (HTML, çap oluna bilir)
-    //   2. həmin versiyaya bağlanmış PDF  -> birbaşa yükləmə
-    //   3. heç biri yoxdursa, `settings.cv`-dəki köhnə fayl adları
-    //
-    // Üçüncü pillə GERİ UYĞUNLUQ üçündür: versiya sistemi yeni gəldi, o vaxta
-    // qədər saytda `public/cv/*.pdf` faylları göstərilirdi və onlar bir gün
-    // birdən yox olmamalıdır.
-    // PDF və Word ÜNVANLARI ARTIQ ŞƏRTLİ DEYİL.
-    //
-    // Əvvəl yükləmə düyməsi yalnız sahib faylı əl ilə yükləmişdisə çıxırdı
-    // (`pdf_path`), yoxsa sayt ziyarətçiyə səhifəni özü çap etməyi təklif
-    // edirdi. 2026-09-22-dən hər iki format serverdə yaradılır, yəni aktiv
-    // versiya varsa, fayl da var.
-    const cvLinks = [
-        cvEn && {
-            code: 'EN',
-            label: cvEn.label,
-            view: '/cv/en',
-            pdf: `/cv/download/${cvEn.id}/pdf`,
-            docx: `/cv/download/${cvEn.id}/docx`,
-        },
-        cvAz && {
-            code: 'AZ',
-            label: cvAz.label,
-            view: '/cv/az',
-            pdf: `/cv/download/${cvAz.id}/pdf`,
-            docx: `/cv/download/${cvAz.id}/docx`,
-        },
-    ].filter((v): v is { code: string; label: string; view: string; pdf: string; docx: string } => Boolean(v));
+    // Profil linkləri — tədqiqatçı səhifəsinin «əlaqə» sətri. Hər biri
+    // İSTƏYƏ BAĞLIDIR: paneldə boş qalan sahə burada görünmür.
+    const s = settings.socials;
+    const profileLinks = [
+        s.email && { label: s.email, href: `mailto:${s.email}`, external: false },
+        cvHref && { label: t('links.cv'), href: cvHref, external: false },
+        s.scholar && { label: t('links.scholar'), href: s.scholar, external: true },
+        s.orcid && { label: t('links.orcid'), href: s.orcid, external: true },
+        s.researchgate && { label: t('links.researchgate'), href: s.researchgate, external: true },
+        s.github && { label: 'GitHub', href: s.github, external: true },
+        s.linkedin && { label: 'LinkedIn', href: s.linkedin, external: true },
+    ].filter((v): v is { label: string; href: string; external: boolean } => Boolean(v));
 
-    const legacyCv = [
-        { code: 'EN', file: settings.cv.en },
-        { code: 'AZ', file: settings.cv.az },
-    ].filter((c): c is { code: string; file: string } => Boolean(c.file));
-
-    /** Girişdəki "CV yüklə" düyməsinin hədəfi. */
-    const primaryCv =
-        cvLinks[0]?.pdf
-        ?? (legacyCv[0] ? encodeURI(`/cv/${legacyCv[0].file}`) : null);
+    let section = 0;
+    const eyebrow = () => String(++section).padStart(2, '0');
 
     return (
         <>
             {/* ---------------------------------------------------------- giriş */}
-            <section className="wrap pb-16 pt-16 sm:pt-24">
+            <section className="wrap pb-14 pt-16 sm:pt-20">
                 {/* Mətn + portret. Şəkil HTML-də MƏTNDƏN SONRA gəlir: ekran
                     oxuyucu və axtarış motoru sənədin sırası ilə oxuyur, orada
-                    birinci deyiləsi şey kimliyindir, şəkil yox. Geniş ekranda
-                    yan-yana durur, dar ekranda alt-alta. */}
+                    birinci deyiləsi şey kimliyindir, şəkil yox. */}
                 <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
                     <div className="max-w-measure">
-                        <p className="meta mb-6 flex items-center gap-2">
-                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
-                            {t('hero.available')}
-                        </p>
-
-                        <h1 className="display text-display text-ink">
-                            {t('hero.role')}
-                        </h1>
+                        <h1 className="display text-display text-ink">Humbat Jamalov</h1>
+                        <p className="mt-3 text-xl text-accent">{t('hero.role')}</p>
 
                         {current && (
-                            <p className="mt-5 text-base text-ink-muted">
+                            <p className="mt-4 text-base text-ink-muted">
                                 {currentRole ?? current.title}
                                 {currentOrg && <> · <span className="text-ink">{currentOrg}</span></>}
-                                {current.date.year && <> · {formatDate(current.date, lang)}</>}
                             </p>
                         )}
 
-                        <p className="mt-6 text-lg leading-relaxed text-ink-muted">
+                        <p className="mt-6 text-base leading-relaxed text-ink-muted">
                             {t('hero.lede')}
                         </p>
 
-                        <div className="mt-8 flex flex-wrap gap-3">
-                            <Link href="/projects" className="btn btn-primary">
-                                {t('hero.cta_work')}
-                            </Link>
-                            {primaryCv && (
-                                <a href={primaryCv} className="btn">
-                                    {t('hero.cta_cv')}
-                                </a>
-                            )}
-                            {settings.socials.email && (
-                                <a href={`mailto:${settings.socials.email}`} className="btn">
-                                    {t('hero.cta_email')}
-                                </a>
-                            )}
-                        </div>
+                        <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+                            <span className="text-ink">{t('hero.interests_label')}:</span>{' '}
+                            {t('hero.interests')}
+                        </p>
+
+                        {profileLinks.length > 0 && (
+                            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                                {profileLinks.map((link) => (
+                                    <li key={link.href}>
+                                        <a
+                                            href={link.href}
+                                            {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                            className="text-ink underline decoration-rule underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                                        >
+                                            {link.label}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+
+                        <p className="meta mt-6 flex items-center gap-2">
+                            <span className="inline-block h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
+                            {t('hero.available')}
+                        </p>
                     </div>
 
                     {/* Portret. Yolu BAZADAN gəlir (`settings.profile`) və
                         paneldən dəyişdirilir; baza boş olsa image-dəki
-                        `public/profile.jpg` işlənir, yəni şəkil HEÇ VAXT
-                        yoxa çıxmır.
+                        `public/profile.jpg` işlənir.
 
-                        ⚠️ `next/image` İŞLƏNMİR. Optimallaşdırıcı şəkli işləyən
-                        prosesdə açır; hostda konteynerin tavanı 192 MB-dır və bir
-                        neçə meqabaytlıq JPEG orada ölçülə bilən piklər yaradır.
-                        Fayl onsuz da Caddy-dən gəlir (`/media/…`), Node-dan yox.
-                        Ölçüləri burada verilir ki, şəkil yüklənənə qədər yer
-                        tutsun — düzülüş sıçramasın. */}
+                        ⚠️ `next/image` İŞLƏNMİR — hostda konteynerin tavanı
+                        192 MB-dır və optimallaşdırıcı şəkli işləyən prosesdə
+                        açır. Ölçülər verilir ki, düzülüş sıçramasın. */}
                     <div className="md:shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                             src={`/${profilePhoto(settings)}`}
                             alt={settings.profile.alt || 'Humbat Jamalov'}
-                            width={240}
-                            height={240}
-                            // `fetchPriority` ilk ekranda görünən şəkil üçündür:
-                            // brauzer onu digər sorğulardan qabağa keçirir.
+                            width={200}
+                            height={200}
                             fetchPriority="high"
                             decoding="async"
-                            className="h-40 w-40 rounded-lg border border-rule object-cover shadow-card sm:h-48 sm:w-48 md:h-60 md:w-60"
+                            className="h-36 w-36 rounded-lg border border-rule object-cover shadow-card sm:h-44 sm:w-44 md:h-52 md:w-52"
                         />
                     </div>
                 </div>
-
-                {/* Rəqəm sətri. Dekorativ deyil: hər rəqəm bazadan sayılır və
-                    aşağıdakı bölmələrin ölçüsünü əvvəlcədən bildirir. */}
-                <dl className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-4">
-                    {stats.map((stat) => (
-                        <div key={stat.label} className="bg-paper px-4 py-5">
-                            <dt className="meta">{stat.label}</dt>
-                            <dd className="display mt-1 text-3xl text-ink">{stat.value}</dd>
-                        </div>
-                    ))}
-                </dl>
             </section>
 
-            {/* --------------------------------------------------- seçilmiş işlər */}
-            {home.featured.length > 0 && (
-                <section className="rule-top wrap py-16 sm:py-20">
+            {/* ---------------------------------------------------------- nəşrlər */}
+            {home.publications.length > 0 && (
+                <section className="rule-top wrap py-14 sm:py-16">
                     <SectionHead
-                        eyebrow="01"
-                        title={t('featured.title')}
-                        lede={t('featured.lede')}
-                        action={{ href: '/projects', label: t('featured.all') }}
+                        eyebrow={eyebrow()}
+                        title={t('pubs.title')}
+                        lede={t('pubs.lede')}
+                        action={{ href: '/academic?cat=research', label: t('pubs.all') }}
                     />
 
-                    {/* Kartlar BİRBAŞA grid-in uşağıdır. Aralarına sarğı
-                        `div` qoyulsa, grid onu uzadır, içindəki kartı yox —
-                        yəni qonşu kartlar fərqli hündürlükdə qalır. */}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {home.featured.map((item, i) => (
-                            <ItemCard key={item.id} item={item} lang={lang} featured={i < 2} />
-                        ))}
-                    </div>
+                    <ol className="space-y-7">
+                        {home.publications.map((item) => {
+                            const authors = detailString(item.details, 'authors');
+                            const venue = detailString(item.details, 'venue');
+                            const links = publicationLinks(item);
+
+                            return (
+                                <li key={item.id} className="grid gap-1 md:grid-cols-[6rem_1fr] md:gap-6">
+                                    <p className="meta pt-1">{item.date.year ?? ''}</p>
+                                    <div className="max-w-measure">
+                                        <Link
+                                            href={item.href}
+                                            className="text-base font-medium leading-snug text-ink transition-colors hover:text-accent"
+                                        >
+                                            {item.title}
+                                        </Link>
+                                        {authors && (
+                                            <p className="mt-1 text-sm text-ink-muted"><Authors text={authors} /></p>
+                                        )}
+                                        {venue && <p className="mt-0.5 text-sm italic text-ink-muted">{venue}</p>}
+                                        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                                            {links.map((link) => (
+                                                <a
+                                                    key={link.href}
+                                                    href={link.href}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-ink-muted underline decoration-rule underline-offset-4 transition-colors hover:text-accent"
+                                                >
+                                                    {link.label}
+                                                </a>
+                                            ))}
+                                            <Link
+                                                href={item.href}
+                                                className="text-ink-muted underline decoration-rule underline-offset-4 transition-colors hover:text-accent"
+                                            >
+                                                {t('pubs.details')}
+                                            </Link>
+                                        </p>
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ol>
                 </section>
             )}
 
-            {/* ------------------------------------------------------ xronologiya */}
+            {/* ------------------------------------------------------- təcrübə */}
             {home.experience.length > 0 && (
-                <section className="rule-top wrap py-16 sm:py-20">
+                <section className="rule-top wrap py-14 sm:py-16">
                     <SectionHead
-                        eyebrow="02"
+                        eyebrow={eyebrow()}
                         title={t('timeline.title')}
                         lede={t('timeline.lede')}
                         action={{ href: '/experience', label: t('timeline.all') }}
@@ -227,8 +250,7 @@ export default async function HomePage() {
                                     <span aria-hidden className="timeline-dot" />
 
                                     <div className="meta pt-1 md:text-right">
-                                        {formatDate(item.date, lang)}
-                                        {duration && <div className="mt-1 normal-case">{duration}</div>}
+                                        {duration ?? formatDate(item.date, lang)}
                                     </div>
 
                                     <div>
@@ -241,13 +263,6 @@ export default async function HomePage() {
                                         <p className="mt-2 max-w-measure text-sm leading-relaxed text-ink-muted">
                                             {cardText(item)}
                                         </p>
-                                        {item.tags.length > 0 && (
-                                            <div className="mt-3 flex flex-wrap gap-1.5">
-                                                {item.tags.slice(0, 6).map((tag) => (
-                                                    <span key={tag.id} className="chip">{tag.name}</span>
-                                                ))}
-                                            </div>
-                                        )}
                                     </div>
                                 </li>
                             );
@@ -256,130 +271,49 @@ export default async function HomePage() {
                 </section>
             )}
 
-            {/* -------------------------------------------------------- bacarıqlar */}
-            {home.topSkills.length > 0 && (
-                <section className="rule-top wrap py-16 sm:py-20">
+            {/* --------------------------------------------------- seçilmiş layihələr */}
+            {home.featured.length > 0 && (
+                <section className="rule-top wrap py-14 sm:py-16">
                     <SectionHead
-                        eyebrow="03"
-                        title={t('skills.title')}
-                        lede={t('skills.lede')}
+                        eyebrow={eyebrow()}
+                        title={t('featured.title')}
+                        lede={t('featured.lede')}
+                        action={{ href: '/projects', label: t('featured.all') }}
                     />
 
-                    {/* Hər teqin yanındakı rəqəm HƏQİQİ elementdir. Köhnə
-                        saytdakı bacarıq matrisi `tags.json`-dakı saxlanan
-                        sayğacı göstərirdi və o, element silinəndə köhnəlirdi;
-                        üstəlik elan olunmayan teqlər (məsələn 13 elementdə
-                        işlənən `algorithms`) matrisə ümumiyyətlə düşmürdü. */}
-                    <ul className="flex flex-wrap gap-2">
-                        {home.topSkills.map((skill) => (
-                            <li key={skill.id}>
-                                <span className="chip">
-                                    {skill.name}
-                                    <span className="text-ink-faint">{skill.count}</span>
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-
-            {/* --------------------------------------------------- akademik qeydlər */}
-            {credentials.items.length > 0 && (
-                <section className="rule-top wrap py-16 sm:py-20">
-                    <SectionHead
-                        eyebrow="04"
-                        title={t('credentials.title')}
-                        lede={t('credentials.lede')}
-                        action={{ href: '/academic', label: t('credentials.browse') }}
-                    />
-
-                    <div className="grid gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
-                        {credentials.facets.categories.map((category) => (
-                            <Link
-                                key={category.id}
-                                href={`/academic?cat=${category.id}`}
-                                className="group bg-paper px-5 py-6 transition-colors hover:bg-paper-sunken"
-                            >
-                                <p className="display text-2xl text-ink transition-colors group-hover:text-accent">
-                                    {category.count}
-                                </p>
-                                <p className="meta mt-1">{category.title}</p>
-                            </Link>
+                    {/* Kartlar BİRBAŞA grid-in uşağıdır. Aralarına sarğı
+                        `div` qoyulsa, grid onu uzadır, içindəki kartı yox —
+                        yəni qonşu kartlar fərqli hündürlükdə qalır. */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {home.featured.map((item) => (
+                            <ItemCard key={item.id} item={item} lang={lang} />
                         ))}
                     </div>
                 </section>
             )}
 
-            {/* ---------------------------------------------------------------- CV */}
-            <section id="cv" className="rule-top wrap py-16 sm:py-20">
-                <SectionHead
-                    eyebrow="05"
-                    title={t('cv.title')}
-                    lede={t('cv.lede')}
-                    action={{ href: '/cv', label: t('cv.archive') }}
-                />
-
-                {cvLinks.length > 0 ? (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {cvLinks.map((cv) => (
-                            <div key={cv.code} className="card flex items-center justify-between gap-4 p-5">
-                                <div className="min-w-0">
-                                    <p className="meta">{cv.code}</p>
-                                    <p className="mt-1 truncate text-sm text-ink">{cv.label}</p>
-                                </div>
-                                <div className="flex shrink-0 flex-wrap gap-2">
-                                    <a href={cv.view} target="_blank" className="btn">
-                                        {t('cv.view')}
-                                    </a>
-                                    <a href={cv.pdf} className="btn btn-primary">
-                                        {t('cv.pdf')}
-                                    </a>
-                                    <a href={cv.docx} className="btn">
-                                        {t('cv.docx')}
-                                    </a>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : legacyCv.length > 0 ? (
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        {legacyCv.map((cv) => (
-                            <div key={cv.code} className="card flex items-center justify-between gap-4 p-5">
-                                <div className="min-w-0">
-                                    <p className="meta">{cv.code}</p>
-                                    <p className="mt-1 truncate text-sm text-ink">{cv.file}</p>
-                                </div>
-                                <div className="flex shrink-0 gap-2">
-                                    <a href={encodeURI(`/cv/${cv.file}`)} target="_blank" className="btn">
-                                        {t('cv.view')}
-                                    </a>
-                                    <a href={encodeURI(`/cv/${cv.file}`)} download className="btn btn-primary">
-                                        {t('cv.download')}
-                                    </a>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                ) : (
-                    <p className="text-sm text-ink-faint">{t('cv.missing')}</p>
-                )}
+            {/* ------------------------------------------------------- daha çox */}
+            <section className="rule-top wrap py-14 sm:py-16">
+                <h2 className="display text-section text-ink">{t('more.title')}</h2>
+                <ul className="mt-6 grid gap-px overflow-hidden rounded border border-rule bg-rule sm:grid-cols-2">
+                    <li className="bg-paper">
+                        <Link href="/academic" className="group block px-5 py-6 transition-colors hover:bg-paper-sunken">
+                            <p className="display text-xl text-ink transition-colors group-hover:text-accent">
+                                {t('credentials.title')} →
+                            </p>
+                            <p className="mt-2 text-sm text-ink-muted">{t('credentials.lede')}</p>
+                        </Link>
+                    </li>
+                    <li className="bg-paper">
+                        <Link href="/cv" className="group block px-5 py-6 transition-colors hover:bg-paper-sunken">
+                            <p className="display text-xl text-ink transition-colors group-hover:text-accent">
+                                {t('cv.title')} →
+                            </p>
+                            <p className="mt-2 text-sm text-ink-muted">{t('cv.lede')}</p>
+                        </Link>
+                    </li>
+                </ul>
             </section>
-
-            {/* ------------------------------------------------------------- əlaqə */}
-            {settings.socials.email && (
-                <section className="rule-top wrap py-16 sm:py-20">
-                    <div className="max-w-measure">
-                        <h2 className="display text-section text-ink">{t('contact.title')}</h2>
-                        <p className="mt-3 text-base text-ink-muted">{t('contact.lede')}</p>
-                        <a
-                            href={`mailto:${settings.socials.email}`}
-                            className="display mt-6 inline-block text-2xl text-ink underline decoration-accent underline-offset-4 transition-colors hover:text-accent sm:text-3xl"
-                        >
-                            {settings.socials.email}
-                        </a>
-                    </div>
-                </section>
-            )}
         </>
     );
 }

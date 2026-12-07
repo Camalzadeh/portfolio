@@ -302,13 +302,22 @@ async function attach(rows: Row[], lang: Lang): Promise<SiteItem[]> {
 export interface HomeData {
     featured: SiteItem[];
     experience: SiteItem[];
+    /**
+     * Nəşrlər — `details.venue` olan tədqiqat qeydləri, ən yenisi əvvəldə.
+     *
+     * Şərt `venue`-dur, `subtype = 'research'` yox: o kateqoriyada məktəb
+     * konfransının çıxışı da var və o, məqalə deyil. `venue` + `authors`
+     * 0013-də yazıldı; paneldən yeni məqalə əlavə edəndə bu iki açar
+     * yazılmalıdır, yoxsa ana səhifədə görünmür (akademik arxivdə görünür).
+     */
+    publications: SiteItem[];
     topSkills: { id: string; name: string; categoryId: string; count: number }[];
     counts: { projects: number; experience: number; academic: number; skills: number };
     latestYear: number | null;
 }
 
 async function getHomeDataUncached(lang: Lang = 'en'): Promise<HomeData> {
-    const [featuredRows, experienceRows, skillRows, countRows] = await Promise.all([
+    const [featuredRows, experienceRows, skillRows, countRows, publicationRows] = await Promise.all([
         query<Row>(`
             SELECT ${ITEM_COLUMNS} FROM items
             WHERE published AND featured
@@ -338,10 +347,15 @@ async function getHomeDataUncached(lang: Lang = 'en'): Promise<HomeData> {
         query<{ type: string; n: string }>(`
             SELECT type, count(*)::text AS n FROM items WHERE published GROUP BY type
         `),
+        query<Row>(`
+            SELECT ${ITEM_COLUMNS} FROM items
+            WHERE published AND type = 'academic' AND details ? 'venue'
+            ORDER BY date_year DESC NULLS LAST, date_month DESC NULLS LAST, sort_index, id
+        `),
     ]);
 
-    const [featured, experience] = await Promise.all([
-        attach(featuredRows, lang), attach(experienceRows, lang),
+    const [featured, experience, publications] = await Promise.all([
+        attach(featuredRows, lang), attach(experienceRows, lang), attach(publicationRows, lang),
     ]);
 
     const byType = new Map(countRows.map((r) => [r.type, Number(r.n)]));
@@ -354,6 +368,7 @@ async function getHomeDataUncached(lang: Lang = 'en'): Promise<HomeData> {
     return {
         featured,
         experience,
+        publications,
         topSkills: skillRows.map((r) => ({
             id: r.id, name: r.name, categoryId: r.category_id, count: Number(r.count),
         })),

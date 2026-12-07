@@ -56,12 +56,12 @@ export const metadata: Metadata = {
     // avtomatik əlavə olunur. Köhnə saytda hər səhifə eyni başlığı daşıyırdı,
     // yəni brauzer tabları və axtarış nəticələri ayırd edilə bilmirdi.
     title: {
-        default: 'Humbat Jamalov — Mobile & Backend Engineer',
+        default: 'Humbat Jamalov — Full Stack Engineer & Researcher',
         template: '%s — Humbat Jamalov',
     },
     description:
-        'Production Flutter apps and the Django/PostgreSQL backends behind them. '
-        + 'Projects, experience and credentials, with the documents attached.',
+        'Full stack engineer building AI agents and the products around them; research on '
+        + 'efficient and safe LLM systems. Publications, experience and projects.',
     metadataBase: new URL(SITE_URL),
     openGraph: {
         type: 'profile',

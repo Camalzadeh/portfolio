@@ -137,7 +137,8 @@ export async function searchSite(rawQuery: string, limit = 10): Promise<SearchHi
             --
             --    Bu, ts_rank-dan ÖNCƏ gəlir və səbəbi ölçüldü: "flutter"
             --    sorğusunda birinci nəticə "Udemy" sertifikatı idi, həqiqi
-            --    iş təcrübəsi ("Middle Mobile & Backend Developer") isə
+            --    iş təcrübəsi (o vaxt "Middle Mobile & Backend Developer", indi
+            --    "Freelance Full Stack Engineer") isə
             --    ikinci. Səbəb ts_rank-ın sənəd uzunluğuna görə
             --    normallaşdırmasıdır — qısa mətndə bir söz daha ağır çəkir.
             --    Bu, ümumi axtarış üçün doğrudur, amma burada yox: saytın

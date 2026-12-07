@@ -84,7 +84,7 @@ export async function createCvVersionAction(formData: FormData): Promise<void> {
             items,
             {
                 name: 'Humbat Jamalov',
-                role: lang === 'az' ? 'Mobil və Backend mühəndisi' : 'Mobile & Backend Engineer',
+                role: lang === 'az' ? 'Full Stack mühəndis və tədqiqatçı' : 'Full Stack Engineer & Researcher',
                 email: settings.socials.email,
                 github: settings.socials.github,
                 linkedin: settings.socials.linkedin,

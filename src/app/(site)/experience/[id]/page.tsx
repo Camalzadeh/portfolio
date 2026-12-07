@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 import ItemDetail from '@/components/site/ItemDetail';
 import { getLang, getTranslator } from '@/lib/lang';
@@ -35,7 +35,11 @@ export default async function ExperienceItemPage({ params }: Props) {
     const { lang, t } = await getTranslator();
     const item = await getItem(id, lang);
 
-    if (!item || item.type !== 'experience') notFound();
+    // 0013 dörd qeydi (hakatonlar, Startup School, IsDB) Təcrübədən
+    // «Achievements & Activities»-ə köçürdü. Köhnə ünvan paylaşılıb və
+    // axtarış motorunda ola bilər — 404 əvəzinə yeni yerinə 308.
+    if (item && item.type !== 'experience') permanentRedirect(item.href);
+    if (!item) notFound();
 
     const siblings = await getSiblings('experience', item.id, lang);
 

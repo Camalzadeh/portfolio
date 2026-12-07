@@ -257,6 +257,37 @@ escaping mistakes; the file is the source of truth, the script was not kept. Mea
 `0003`…`0012` → `0012` again: no old description left in `items` or `en`, every published item has
 an `az` row, no duplicate `az` rows or media.
 
+### 0013_headline_experience.sql
+
+The owner's correction of 2026-12-07: the site said "Mobile & Backend Engineer" (the headline is
+now *Full Stack Engineer & Researcher*, in `site-copy.ts`), and Experience listed things that are
+not jobs. Experience now holds exactly four entries — Digital Research Lab (eiGroup), Maktap,
+the freelance work, Buta Group.
+
+1. **Four entries moved, not hidden:** the two hackathons, Startup School and IsDB volunteering
+   become `academic` / `extra_activities`. They stay published under *Achievements & Activities*.
+   The `/experience/<id>` page redirects a moved entry to its new address.
+2. **Maktap gets a second row, `maktap-founder` (type `experience`).** `items.type` is one value
+   per row, and `maktap` is a project with a product description, store links and tags; turning it
+   into experience would take it off `/projects`. The two rows say different things — the product,
+   and the role — so the cost of two rows is one short description, not duplicated content.
+3. **eiGroup is "Digital Research Lab (eiGroup)"** (title and `organization`; the description is
+   unchanged). The freelance description is rewritten from the owner's facts and still names no
+   client; `whisper-ai` and `unsplash` tags are dropped because the facts do not include them.
+   Buta Group gets its full name and dates.
+4. **The guardrail research is a published preprint** (Zenodo, 5 Dec 2026, DOI
+   10.5281/zenodo.24845443): real title, text from the v1 abstract, DOI link. Three papers get
+   `authors` and `venue`, which the front page's publication list reads.
+5. **`settings.socials.scholar`** — Google Scholar — only if the key is absent.
+6. **Featured projects:** Maktap, AZira, InMyTime, Signa, the CLI benchmark and this site, in that
+   order, each with a `summary` — written only where `summary` is still empty.
+
+Same guard as 0012: a text changes only while it still has its 0012 value (`md5(description)`,
+`title = …`, the old `details` value), `en` before `items`. Measured on PostgreSQL 18: all
+thirteen files on an empty database (passes; 0012's items are updated, `maktap-founder` is
+created), and `0001`+`0002` → import → `0003`…`0012` → `0013` → the file again by hand: four
+experience entries in order, no duplicate translations, media or tags.
+
 ## Importing content
 
 ```bash

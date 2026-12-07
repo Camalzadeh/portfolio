@@ -17,12 +17,12 @@ import type { MetadataRoute } from 'next';
 // bazaya getmir, deməli qurma zamanı hesablanması problem yaratmır.
 export default function manifest(): MetadataRoute.Manifest {
     return {
-        name: 'Humbat Jamalov — Mobile & Backend Engineer',
+        name: 'Humbat Jamalov — Full Stack Engineer & Researcher',
         // Ana ekranda ikonun altında yazılan ad. On iki simvoldan sonrası
         // kəsilir, ona görə soyad yoxdur.
         short_name: 'Humbat J.',
         description:
-            'Production Flutter apps and the Django/PostgreSQL backends behind them.',
+            'Full stack engineer building AI agents and the products around them; research on efficient and safe LLM systems.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

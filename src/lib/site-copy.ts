@@ -45,12 +45,19 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'nav.close':       { en: 'Close',       az: 'Bağla' },
 
     // --- ana səhifə: giriş --------------------------------------------------
-    'hero.role':       { en: 'Mobile & Backend Engineer', az: 'Mobil və Backend mühəndisi' },
+    // Başlıq sahibin qərarıdır (2026-12-07): "Full Stack Engineer & Researcher".
+    // Əvvəl "Mobile & Backend Engineer" idi və səhv idi.
+    'hero.role':       { en: 'Full Stack Engineer & Researcher', az: 'Full Stack mühəndis və tədqiqatçı' },
     'hero.available':  { en: 'Open to opportunities',     az: 'İş təkliflərinə açığam' },
     'hero.lede': {
-        en: 'I build production mobile apps and the backends behind them — Flutter and Riverpod on the client, Django and PostgreSQL on the server. Below is the work, not the adjectives.',
-        az: 'Produksiyaya çıxan mobil tətbiqlər və onların arxasındakı backend-ləri yazıram — klientdə Flutter və Riverpod, serverdə Django və PostgreSQL. Aşağıda sifətlər yox, işin özü var.',
+        en: 'I build AI agents and the full-stack products around them. At Digital Research Lab I built an agent that works through MCP tools behind guardrails; before that I shipped Flutter, Django and Next.js apps to production. My research is about making LLM systems cheaper and safer to run — when to compress context, and how small a model can be and still work on a phone. Final-year Computer Science student at UFAZ (double degree with the University of Strasbourg).',
+        az: 'AI agentlər və onların ətrafındakı full-stack məhsullar qururam. Digital Research Lab-da MCP alətləri ilə, guardrail-ların arxasında işləyən agent yazmışam; ondan əvvəl Flutter, Django və Next.js tətbiqlərini produksiyaya çıxarmışam. Tədqiqatım LLM sistemlərini daha ucuz və təhlükəsiz işlətmək haqqındadır — konteksti nə vaxt sıxmalı və model telefonda işləmək üçün nə qədər kiçik ola bilər. UFAZ-da Kompüter Elmləri üzrə son kurs tələbəsiyəm (Strasbourg Universiteti ilə ikili diplom).',
     },
+    'hero.interests': {
+        en: 'Efficient LLM systems and context compression · agent guardrails · lightweight on-device models · retrieval-augmented generation',
+        az: 'Səmərəli LLM sistemləri və kontekst sıxılması · agent guardrail-ları · cihazda işləyən yüngül modellər · RAG',
+    },
+    'hero.interests_label': { en: 'Research interests', az: 'Tədqiqat maraqları' },
     'hero.cta_work':   { en: 'See the work',   az: 'İşlərə bax' },
     'hero.cta_cv':     { en: 'Download CV',    az: 'CV-ni yüklə' },
     'hero.cta_email':  { en: 'Email me',       az: 'E-poçt yaz' },
@@ -63,12 +70,23 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'stats.skills':     { en: 'tracked skills',    az: 'izlənən bacarıq' },
 
     // --- ana səhifə: bölmələr -----------------------------------------------
-    'featured.title':   { en: 'Selected work',  az: 'Seçilmiş işlər' },
-    'featured.lede':    { en: 'Each one with the stack, the problem and what actually shipped.', az: 'Hər birində stek, problem və həqiqətən çıxan nəticə.' },
+    'featured.title':   { en: 'Selected projects', az: 'Seçilmiş layihələr' },
+    'featured.lede':    { en: 'Products and experiments I built, with what actually shipped.', az: 'Qurduğum məhsullar və təcrübələr — həqiqətən nə çıxdığı ilə.' },
+
+    'pubs.title':       { en: 'Publications', az: 'Nəşrlər' },
+    'pubs.lede':        { en: 'Papers and preprints, newest first.', az: 'Məqalələr və preprintlər, ən yenisi əvvəldə.' },
+    'pubs.all':         { en: 'All research', az: 'Bütün tədqiqat' },
+    'pubs.details':     { en: 'Details',      az: 'Ətraflı' },
+
+    'links.scholar':    { en: 'Google Scholar', az: 'Google Scholar' },
+    'links.orcid':      { en: 'ORCID',          az: 'ORCID' },
+    'links.researchgate': { en: 'ResearchGate', az: 'ResearchGate' },
+    'links.email':      { en: 'Email',          az: 'E-poçt' },
+    'links.cv':         { en: 'CV',             az: 'CV' },
     'featured.all':     { en: 'All projects',   az: 'Bütün layihələr' },
 
-    'timeline.title':   { en: 'Where I have worked', az: 'Harada işləmişəm' },
-    'timeline.lede':    { en: 'Roles, internships and programs, most recent first.', az: 'Rollar, təcrübə proqramları və kurslar — ən yenisi əvvəldə.' },
+    'timeline.title':   { en: 'Experience', az: 'Təcrübə' },
+    'timeline.lede':    { en: 'Most recent first.', az: 'Ən yenisi əvvəldə.' },
     'timeline.all':     { en: 'Full history',   az: 'Tam tarixçə' },
     'timeline.present': { en: 'Present',        az: 'Hazırda' },
 
@@ -78,11 +96,12 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'skills.used_in':   { en: 'used in',        az: 'işlənib:' },
 
     'credentials.title': { en: 'Credentials & competitions', az: 'Akademik qeydlər və yarışlar' },
+    'more.title':        { en: 'More', az: 'Daha çox' },
     'credentials.lede':  { en: 'University, certifications, ICPC and the rest — filterable, with the documents attached.', az: 'Universitet, sertifikatlar, ICPC və qalanı — filtrlənir, sənədləri də əlavədir.' },
     'credentials.browse': { en: 'Browse credentials', az: 'Qeydlərə bax' },
 
     'cv.title':        { en: 'Curriculum vitae',  az: 'Tərcümeyi-hal' },
-    'cv.lede':         { en: 'The same content as this site, on one page.', az: 'Bu saytdakı məzmunun bir səhifəlik variantı.' },
+    'cv.lede':         { en: 'An industry CV and an academic CV, as PDF.', az: 'İş üçün və akademik CV — PDF formatında.' },
     'cv.view':         { en: 'View',              az: 'Bax' },
     'cv.download':     { en: 'Download PDF',      az: 'PDF yüklə' },
     'cv.updated':      { en: 'Updated',           az: 'Yeniləndi' },
@@ -92,8 +111,8 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'cv.archive':      { en: 'All versions',     az: 'Bütün variantlar' },
     'cv.archive_title': { en: 'CV',              az: 'CV' },
     'cv.archive_lede': {
-        en: 'One CV per role, because a Flutter team and a backend team do not read the same page. Every version is here in both PDF and Word.',
-        az: 'Hər sahə üçün ayrı CV — Flutter komandası ilə backend komandası eyni səhifəni oxumur. Hər variant həm PDF, həm Word formatındadır.',
+        en: 'The main CV is the industry one; the academic CV is for research applications. Older versions stay listed.',
+        az: 'Əsas CV iş üçündür; akademik CV tədqiqat müraciətləri üçün. Köhnə variantlar da siyahıda qalır.',
     },
     'cv.pdf':          { en: 'PDF',              az: 'PDF' },
     'cv.docx':         { en: 'Word',             az: 'Word' },
@@ -143,7 +162,7 @@ export const SITE_COPY: Record<string, Record<Lang, string>> = {
     'work.lede':       { en: 'Things I designed, built and shipped.', az: 'Dizayn etdiyim, yazdığım və çıxardığım işlər.' },
 
     'exp.title':       { en: 'Experience', az: 'Təcrübə' },
-    'exp.lede':        { en: 'Roles, internships and programs.', az: 'Rollar, təcrübə proqramları və kurslar.' },
+    'exp.lede':        { en: 'Jobs and the company I founded. Hackathons and volunteering are under Credentials.', az: 'İşlər və qurduğum şirkət. Hakatonlar və könüllülük «Akademik» bölməsindədir.' },
 
     'arch.title':      { en: 'Credentials', az: 'Akademik qeydlər' },
     'arch.lede':       { en: 'University records, certifications, competitions and activities.', az: 'Universitet qeydləri, sertifikatlar, yarışlar və fəaliyyətlər.' },

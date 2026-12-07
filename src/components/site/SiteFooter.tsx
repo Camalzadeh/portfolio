@@ -18,6 +18,9 @@ export default function SiteFooter({
     const links = [
         settings.socials.github && { label: 'GitHub', href: settings.socials.github },
         settings.socials.linkedin && { label: 'LinkedIn', href: settings.socials.linkedin },
+        settings.socials.scholar && { label: 'Google Scholar', href: settings.socials.scholar },
+        settings.socials.orcid && { label: 'ORCID', href: settings.socials.orcid },
+        settings.socials.researchgate && { label: 'ResearchGate', href: settings.socials.researchgate },
         settings.socials.email && { label: 'Email', href: `mailto:${settings.socials.email}` },
     ].filter((v): v is { label: string; href: string } => Boolean(v));
 

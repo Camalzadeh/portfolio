@@ -79,7 +79,10 @@ export async function saveSocialsAction(formData: FormData): Promise<void> {
     await requireSession();
 
     try {
-        await setSetting('socials', collect(formData, ['github', 'linkedin', 'email']));
+        // ⚠️ Formada OLMAYAN açar burada itir: `setSetting` bütün obyekti əvəz
+        // edir. 0013 `scholar` açarını bazaya yazanda forma onu tanımırdı və
+        // ilk «Yaz» onu silərdi — ona görə hər profil sahəsi bu siyahıdadır.
+        await setSetting('socials', collect(formData, ['github', 'linkedin', 'email', 'scholar', 'orcid', 'researchgate']));
     } catch (err) {
         redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
     }

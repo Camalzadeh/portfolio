@@ -3,9 +3,19 @@
 Personal portfolio site — projects, work experience and academic record, with tags, attached
 documents and an EN/AZ interface.
 
-The site is written for one reader: someone deciding whether to hire. The front page leads with
-the role, the shipped work and the CV; the twenty-seven academic entries are evidence and live
+The site is written for two readers: someone deciding whether to hire, and someone reading a
+research application. Since 2026-12-07 the front page is laid out like a researcher's page: name,
+one-line title (*Full Stack Engineer & Researcher*), a short bio, research interests and a row of
+profile links (email, CV, Google Scholar, GitHub, LinkedIn), then **publications**, **experience**
+and **selected projects**. The counters and the skill-tag cloud were removed — they changed with
+every new entry and answered no question a reader has. The academic entries are evidence and live
 in a filterable archive rather than on the landing page.
+
+**Publications** are academic items whose `details` carry `venue` (and `authors`, where the
+owner's name `H. Jamalov` is set in bold). Adding a paper in the panel without `venue` puts it in
+the archive but not on the front page. **Experience** holds jobs only — hackathons, accelerators
+and volunteering are `academic` / `extra_activities` (*Achievements & Activities*); an old
+`/experience/<id>` address of a moved entry answers 308 to its new place.
 
 Built with **Next.js 16** (App Router), **React 19**, **TypeScript**, **Tailwind CSS** and
 **PostgreSQL**.
@@ -278,7 +288,9 @@ drafts, because the panel exists to manage unpublished content. It is a plain GE
 result lives in the URL and no JavaScript is involved.
 
 **Settings no longer ask for JSON.** `socials` and `cv` have ordinary fields and the server
-builds the object; an empty field is *omitted*, which is how a link is removed. Every other key
+builds the object; an empty field is *omitted*, which is how a link is removed. `socials` also
+holds the research profiles — `scholar`, `orcid`, `researchgate` — and each has a field: the save
+replaces the whole object, so a key without a field would be deleted by the first save. Every other key
 keeps the raw `jsonb` editor, because that is the only way to reach a key the form does not know
 about.
 

@@ -60,7 +60,7 @@ function fileSnapshot(lang: Lang): CvSnapshot {
         generatedAt: new Date().toISOString(),
         lang,
         name: 'Humbat Jamalov',
-        role: lang === 'az' ? 'Mobil və Backend mühəndisi' : 'Mobile & Backend Engineer',
+        role: lang === 'az' ? 'Full Stack mühəndis və tədqiqatçı' : 'Full Stack Engineer & Researcher',
         contact: [],
         summary: '',
         sections: [],

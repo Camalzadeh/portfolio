@@ -13,7 +13,14 @@
 // `next build` ikisi də susdu.
 
 export interface SiteSettings {
-    socials: { linkedin?: string; github?: string; email?: string };
+    /**
+     * `scholar`, `orcid`, `researchgate` — tədqiqatçı profilləri (0013,
+     * 2026-12-07). Ana səhifədə e-poçtla yanaşı əlaqə sətrində görünür.
+     */
+    socials: {
+        linkedin?: string; github?: string; email?: string;
+        scholar?: string; orcid?: string; researchgate?: string;
+    };
     cv: { en?: string; az?: string };
     /**
      * Ana səhifədəki portret.

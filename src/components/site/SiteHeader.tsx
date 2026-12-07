@@ -109,7 +109,7 @@ export default function SiteHeader({ labels, lang }: { labels: HeaderLabels; lan
                     <Link href="/" className="group flex items-center gap-2.5">
                         <Logo className="h-6 w-6 shrink-0 text-ink transition-colors group-hover:text-accent" />
                         <span className="display text-lg tracking-tight">Humbat Jamalov</span>
-                        <span className="meta ml-1 hidden sm:inline">engineer</span>
+                        <span className="meta ml-1 hidden sm:inline">engineer &amp; researcher</span>
                     </Link>
 
                     <nav className="hidden items-center gap-1 md:flex">
