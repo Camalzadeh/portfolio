@@ -278,7 +278,7 @@ the freelance work, Buta Group.
 4. **The guardrail research is a published preprint** (Zenodo, 5 Dec 2026, DOI
    10.5281/zenodo.24845443): real title, text from the v1 abstract, DOI link. Three papers get
    `authors` and `venue`, which the front page's publication list reads.
-5. **`settings.socials.scholar`** — Google Scholar — only if the key is absent.
+5. **`settings.socials.scholar` and `.orcid`** — Google Scholar and ORCID — each only if the key is absent.
 6. **Featured projects:** Maktap, AZira, InMyTime, Signa, the CLI benchmark and this site, in that
    order, each with a `summary` — written only where `summary` is still empty.
 

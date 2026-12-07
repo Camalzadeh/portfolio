@@ -22,7 +22,7 @@
 --   4. Guardrail tədqiqatı artıq preprintdir (Zenodo, 05.12.2026): başlıq,
 --      mətn, DOI linki. Üç məqaləyə `authors` və `venue` yazılır — ana səhifə
 --      nəşrlər siyahısını onlardan qurur.
---   5. `settings.socials`-a Google Scholar linki.
+--   5. `settings.socials`-a Google Scholar və ORCID linkləri.
 --   6. Ana səhifədə seçilmiş layihələr: Maktap, AZira, InMyTime, Signa, CLI
 --      benchmark, bu sayt — və onların kart mətni (`summary`).
 --
@@ -175,6 +175,8 @@ WHERE id = 'sign-language-ai-research' AND NOT details ? 'venue';
 -- Yalnız açar hələ yoxdursa. Boş bazada `socials` sətri yoxdur — heç nə olmur.
 UPDATE settings SET value = value || $t${"scholar": "https://scholar.google.com/citations?user=eK7T0uMAAAAJ"}$t$::jsonb
 WHERE key = 'socials' AND jsonb_typeof(value) = 'object' AND NOT value ? 'scholar';
+UPDATE settings SET value = value || $t${"orcid": "https://orcid.org/0009-0008-2837-4203"}$t$::jsonb
+WHERE key = 'socials' AND jsonb_typeof(value) = 'object' AND NOT value ? 'orcid';
 
 
 -- 6. SEÇİLMİŞ LAYİHƏLƏR -----------------------------------------------------

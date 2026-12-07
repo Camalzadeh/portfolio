@@ -6,7 +6,7 @@ documents and an EN/AZ interface.
 The site is written for two readers: someone deciding whether to hire, and someone reading a
 research application. Since 2026-12-07 the front page is laid out like a researcher's page: name,
 one-line title (*Full Stack Engineer & Researcher*), a short bio, research interests and a row of
-profile links (email, CV, Google Scholar, GitHub, LinkedIn), then **publications**, **experience**
+profile links (email, CV, Google Scholar, ORCID, GitHub, LinkedIn), then **publications**, **experience**
 and **selected projects**. The counters and the skill-tag cloud were removed — they changed with
 every new entry and answered no question a reader has. The academic entries are evidence and live
 in a filterable archive rather than on the landing page.
