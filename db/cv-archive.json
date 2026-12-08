@@ -17,7 +17,6 @@
         "label": "Kompakt — Elachi",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-compact-elachi.pdf",
-        "docx": "cv/humbat-jamalov-compact-elachi.docx",
         "active": false,
         "public": false
     },
@@ -25,7 +24,6 @@
         "label": "Kompakt",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-compact.pdf",
-        "docx": "cv/humbat-jamalov-compact.docx",
         "active": false,
         "public": false
     },
@@ -33,7 +31,6 @@
         "label": "Tam",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-full.pdf",
-        "docx": "cv/humbat-jamalov-full.docx",
         "active": false,
         "public": false
     },
@@ -41,7 +38,6 @@
         "label": "AI",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-ai.pdf",
-        "docx": "cv/humbat-jamalov-ai.docx",
         "active": false,
         "public": false
     },
@@ -49,7 +45,6 @@
         "label": "AI — İsDB",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-ai-isdb.pdf",
-        "docx": "cv/humbat-jamalov-ai-isdb.docx",
         "active": false,
         "public": false
     },
@@ -57,7 +52,6 @@
         "label": "Backend",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-backend.pdf",
-        "docx": "cv/humbat-jamalov-backend.docx",
         "active": false,
         "public": false
     },
@@ -65,7 +59,6 @@
         "label": "C / C++",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-c-cpp.pdf",
-        "docx": "cv/humbat-jamalov-c-cpp.docx",
         "active": false,
         "public": false
     },
@@ -73,7 +66,6 @@
         "label": "Django",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-django.pdf",
-        "docx": "cv/humbat-jamalov-django.docx",
         "active": false,
         "public": false
     },
@@ -81,7 +73,6 @@
         "label": "Flutter",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-flutter.pdf",
-        "docx": "cv/humbat-jamalov-flutter.docx",
         "active": false,
         "public": false
     },
@@ -89,7 +80,6 @@
         "label": "Java",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-java.pdf",
-        "docx": "cv/humbat-jamalov-java.docx",
         "active": false,
         "public": false
     },
@@ -97,7 +87,6 @@
         "label": "Mobile",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-mobile.pdf",
-        "docx": "cv/humbat-jamalov-mobile.docx",
         "active": false,
         "public": false
     },
@@ -105,7 +94,6 @@
         "label": "Python",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-python.pdf",
-        "docx": "cv/humbat-jamalov-python.docx",
         "active": false,
         "public": false
     },
@@ -113,7 +101,6 @@
         "label": "Web",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-web.pdf",
-        "docx": "cv/humbat-jamalov-web.docx",
         "active": false,
         "public": false
     },
@@ -121,7 +108,6 @@
         "label": "Kompakt",
         "lang": "az",
         "pdf": "cv/humbet-camalov-kompakt.pdf",
-        "docx": "cv/humbet-camalov-kompakt.docx",
         "active": false,
         "public": false
     },
@@ -129,7 +115,6 @@
         "label": "Şəkilli kompakt",
         "lang": "az",
         "pdf": "cv/humbet-camalov-sekilli-kompakt.pdf",
-        "docx": "cv/humbet-camalov-sekilli-kompakt.docx",
         "active": false,
         "public": false
     },
@@ -137,7 +122,6 @@
         "label": "Şəkilli",
         "lang": "az",
         "pdf": "cv/humbet-camalov-sekilli.pdf",
-        "docx": "cv/humbet-camalov-sekilli.docx",
         "active": false,
         "public": false
     },
@@ -145,7 +129,6 @@
         "label": "Tam",
         "lang": "az",
         "pdf": "cv/humbet-camalov-tam.pdf",
-        "docx": "cv/humbet-camalov-tam.docx",
         "active": false,
         "public": false
     }

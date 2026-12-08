@@ -306,6 +306,14 @@ Measured on PostgreSQL 18: all fourteen files on an empty database (two public r
 active), and on a database with the 2026-09 archive imported and Elachi active (same result; the
 file run again by hand changes nothing).
 
+### 0015_cv_no_word_files.sql
+
+The owner dropped Word copies of the ready CVs (2026-12-08). The `.docx` files left `public/cv/`
+and `db/cv-archive.json`; this sets `docx_path = NULL` where it pointed at `cv/…`, so
+`/cv/download/<id>/docx` answers 404 instead of redirecting to a missing file. Uploaded `media/…`
+documents are not touched. Every `file` row keeps its PDF, so `cv_versions_file_has_document`
+holds.
+
 ## Importing content
 
 ```bash

@@ -154,7 +154,7 @@ files, and the move meant finding all four by hand.
 
 The address also lives in **data** — the `/sites` rows and this site's own project entry — and
 in the **published CV files**. Those were changed separately: migration `0010` for the rows (see
-`db/README.md`), and the links inside `public/cv/*.pdf` / `*.docx` were rewritten in place (see
+`db/README.md`), and the links inside `public/cv/*.pdf` (and the `*.docx` copies, since removed) were rewritten in place (see
 [the archive](#the-archive)).
 
 ### Design
@@ -451,6 +451,11 @@ DOCX only the relationship targets and field codes. The address was never visibl
 link targets. ⚠️ The Word **originals** the owner keeps outside the repository still carry the
 old links, so the next export from them brings the old address back — fix the hyperlinks there
 before exporting again. The old name redirects to the new one, so a stale link is not dead.
+
+**2026-12-08 — no Word files.** The owner's call: *"word saxlamağa heç ehtiyac yox, sil hamısını"*.
+The `.docx` copies were removed from `public/cv/` and from `db/cv-archive.json`, and migration
+`0015` clears `docx_path` on rows that pointed at them; every ready CV is PDF only. Generated
+versions can still be downloaded as Word (`/cv/download/<id>/docx`, rendered on request).
 
 `/cv` lists every CV marked public. It exists because the owner does not keep one CV — there are
 seventeen, one per role, and a Flutter team and a backend team do not read the same page. They
