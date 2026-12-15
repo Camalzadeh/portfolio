@@ -314,6 +314,19 @@ and `db/cv-archive.json`; this sets `docx_path = NULL` where it pointed at `cv/�
 documents are not touched. Every `file` row keeps its PDF, so `cv_versions_file_has_document`
 holds.
 
+### 0016_icpc_2027_nef.sql
+
+The team that 0011's regional item sent "to the next stage" competed in the ICPC Northern Eurasia
+Finals (Tbilisi site, 13 December 2026) and received an Honorable Mention. New item
+`icpc-2027-nef` (same season naming as 0011), `en` + `az` translations, the eleven ICPC tags. No
+media yet — the certificate has not arrived. The regional item's text (`items` and both
+translations) now names the finals instead of "the next stage", but only while it is still
+0011's exact text, so an edit made in the panel survives.
+
+Measured on PostgreSQL 18: all sixteen files on an empty database (no tags — passes, regional
+text updated), and `0001`+`0002` → import → `0003`…`0016`: 11 tags on the new item, like the
+regional one. Running the file again by hand adds nothing.
+
 ## Importing content
 
 ```bash
