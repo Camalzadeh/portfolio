@@ -36,7 +36,5 @@ db/README.md
 tsconfig.tsbuildinfo
 .vercel
 
-# İdxal mənbəyi: image bazadan oxuyur, bu fayllardan yox. `extracted_data.json`
-# ayrıca qeyd olunur — 186 KB-dır və başqa maşının mütləq yollarını saxlayır.
-extracted_data.json
+# İdxal mənbəyi: image bazadan oxuyur, bu fayllardan yox.
 src/data

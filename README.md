@@ -689,10 +689,10 @@ on any difference it was not told to expect.
 | `npm run admin:hash` | hash an admin password for `ADMIN_PASSWORD_HASH` |
 | `npm run lint` | eslint |
 | `python scripts/icons.py` | regenerate the PNG icons from the monogram |
-| `python scripts/fonts.py <Inter zip>` | rebuild the subset fonts the PDF embeds |
+| `npm run cv:fit-check` | measure the CV page-fit estimator against known answers |
 
-The last two are Python because they need Pillow and fontTools and run **once, by hand**, when
-the logo or the character set changes. Their output is committed; the image has no Python in it.
+The icon script is Python because it needs Pillow and runs **once, by hand**, when the logo
+changes. Its output is committed; the image has no Python in it.
 
 ## Adding a migration
 
