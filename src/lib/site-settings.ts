@@ -21,7 +21,6 @@ export interface SiteSettings {
         linkedin?: string; github?: string; email?: string;
         scholar?: string; orcid?: string; researchgate?: string;
     };
-    cv: { en?: string; az?: string };
     /**
      * Ana səhifədəki portret.
      *
@@ -37,7 +36,7 @@ export interface SiteSettings {
     profile: { photo?: string; alt?: string };
 }
 
-export const EMPTY_SETTINGS: SiteSettings = { socials: {}, cv: {}, profile: {} };
+export const EMPTY_SETTINGS: SiteSettings = { socials: {}, profile: {} };
 
 /**
  * Baza boş olanda işlənən portret — image-in içindəki fayl.
@@ -73,5 +72,5 @@ export function readSettings(raw: Record<string, unknown>): SiteSettings {
         );
     };
 
-    return { socials: obj(raw.socials), cv: obj(raw.cv), profile: obj(raw.profile) };
+    return { socials: obj(raw.socials), profile: obj(raw.profile) };
 }

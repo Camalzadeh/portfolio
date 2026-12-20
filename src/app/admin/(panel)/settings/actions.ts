@@ -22,7 +22,7 @@ export async function saveSettingAction(formData: FormData): Promise<void> {
         const raw = String(formData.get('value') ?? '').trim();
 
         // Sütun `jsonb`-dir, yəni dəyər İSTƏNİLƏN JSON ola bilər: massiv
-        // (sosial linklər), obyekt (CV konfiqurasiyası) və ya sadə sətir.
+        // (sosial linklər), obyekt (portret) və ya sadə sətir.
         // Ona görə burada `parseDetails` işlənmir — o, obyekt tələb edir.
         let value: unknown;
         try {
@@ -83,18 +83,6 @@ export async function saveSocialsAction(formData: FormData): Promise<void> {
         // edir. 0013 `scholar` açarını bazaya yazanda forma onu tanımırdı və
         // ilk «Yaz» onu silərdi — ona görə hər profil sahəsi bu siyahıdadır.
         await setSetting('socials', collect(formData, ['github', 'linkedin', 'email', 'scholar', 'orcid', 'researchgate']));
-    } catch (err) {
-        redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
-    }
-
-    redirect('/admin/settings?saved=1');
-}
-
-export async function saveCvAction(formData: FormData): Promise<void> {
-    await requireSession();
-
-    try {
-        await setSetting('cv', collect(formData, ['en', 'az']));
     } catch (err) {
         redirect(`/admin/settings?error=${encodeURIComponent(describeDbError(err))}`);
     }

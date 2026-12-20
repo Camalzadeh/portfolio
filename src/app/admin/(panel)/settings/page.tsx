@@ -6,7 +6,6 @@ import { profilePhoto, readSettings } from '@/lib/site-settings';
 import {
     deleteSettingAction,
     removeProfilePhotoAction,
-    saveCvAction,
     saveProfileAction,
     saveSettingAction,
     saveSocialsAction,
@@ -22,13 +21,17 @@ import {
 //     {"github": "https://github.com/…", "email": "…"}
 //
 // Bir dırnaq unutmaq "Dəyər düzgün JSON deyil" xətası verirdi, halbuki bunlar
-// saytda ən tez dəyişdirilən iki dəyərdir. İndi `socials` və `cv` üçün adi
+// saytda ən tez dəyişdirilən dəyərlərdir. İndi `socials` və `profile` üçün adi
 // sahələr var və JSON-u server qurur.
+//
+// `cv` açarı 0017-də silindi: o, `public/cv/`-dəki iki köhnə PDF-in adını
+// saxlayırdı və yalnız paneldə aktiv CV versiyası olmayanda işə düşürdü.
+// İndi saytın CV-si yalnız «CV» bölməsindəki versiyalardan gəlir.
 //
 // Xam redaktor QALIR — naməlum açar üçün yeganə yoldur və onu silmək paneli
 // gələcək parametrlər üçün yararsız edərdi.
 
-const KNOWN = new Set(['socials', 'cv', 'profile']);
+const KNOWN = new Set(['socials', 'profile']);
 
 export default async function SettingsPage({
     searchParams,
@@ -183,39 +186,6 @@ export default async function SettingsPage({
                             </button>
                         )}
                     </div>
-                </form>
-            </section>
-
-            {/* ------------------------------------------------------------- CV */}
-            <section>
-                <h2 className="adm-h2 mb-3">CV faylları</h2>
-                <form action={saveCvAction} className="adm-card space-y-3">
-                    <div className="grid gap-3 md:grid-cols-2">
-                        <div>
-                            <label className="adm-label" htmlFor="cv_en">İngiliscə (fayl adı)</label>
-                            <input
-                                id="cv_en" name="en" className="adm-input"
-                                defaultValue={known.cv.en ?? ''}
-                                placeholder="Humbat Jamalov.pdf"
-                            />
-                        </div>
-                        <div>
-                            <label className="adm-label" htmlFor="cv_az">Azərbaycanca (fayl adı)</label>
-                            <input
-                                id="cv_az" name="az" className="adm-input"
-                                defaultValue={known.cv.az ?? ''}
-                            />
-                        </div>
-                    </div>
-
-                    <p className="adm-hint">
-                        Yalnız FAYLIN ADI yazılır, tam yol yox. Fayl{' '}
-                        <code className="adm-code">public/cv/</code> qovluğunda olmalıdır və
-                        image-in içindədir, yəni onu dəyişmək üçün repoya commit lazımdır.
-                        Ad bazada saxlanılır ki, fayl dəyişəndə kod dəyişməsin.
-                    </p>
-
-                    <button type="submit" className="adm-btn adm-btn-primary">Yaz</button>
                 </form>
             </section>
 

@@ -4,7 +4,7 @@
 #   docker compose up -d db                      # yalnız baza
 #   docker compose run --rm tools npm install    # asılılıqlar
 #   docker compose run --rm tools npm run db:migrate
-#   docker compose run --rm tools npm run db:import -- --dry-run
+#   docker compose run --rm tools npm run db:seed
 #
 # ⚠️ BU FAYL PRODUKSİYA ÜÇÜN DEYİL. Hostda tətbiq ortaq PostgreSQL
 # instansiyasına qoşulur və burada baza konteyneri yoxdur; oradakı compose

@@ -73,14 +73,11 @@ export default async function HomePage() {
     const currentOrg = current ? detailString(current.details, 'organization') : null;
     const currentRole = current ? detailString(current.details, 'position') : null;
 
-    // CV: paneldə AKTİV edilmiş versiya (saytın dilində, yoxsa ingiliscə), o da
-    // yoxdursa `settings.cv`-dəki köhnə fayl. Üçüncü pillə geri uyğunluq
-    // üçündür — versiya sistemindən əvvəl sayt `public/cv/*.pdf` göstərirdi.
+    // CV: paneldə AKTİV edilmiş versiya (saytın dilində, yoxsa ingiliscə). Heç
+    // biri yoxdursa link görünmür. (0017-yə qədər üçüncü pillə — `settings.cv`-dəki
+    // köhnə `public/cv/*.pdf` — vardı; versiya sistemindən əvvəlki qalıq idi.)
     const cv = (lang === 'az' ? cvAz ?? cvEn : cvEn ?? cvAz) ?? null;
-    const legacyFile = settings.cv.en ?? settings.cv.az;
-    const cvHref = cv
-        ? `/cv/download/${cv.id}/pdf`
-        : legacyFile ? encodeURI(`/cv/${legacyFile}`) : null;
+    const cvHref = cv ? `/cv/download/${cv.id}/pdf` : null;
 
     // Profil linkləri — tədqiqatçı səhifəsinin «əlaqə» sətri. Hər biri
     // İSTƏYƏ BAĞLIDIR: paneldə boş qalan sahə burada görünmür.

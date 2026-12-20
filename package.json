@@ -8,9 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:import": "node scripts/import-json.mjs",
-    "db:verify": "node scripts/verify-data-parity.mjs",
-    "data:aggregate": "node scripts/init.js",
+    "db:seed": "node scripts/seed.mjs",
+    "db:seed:export": "node scripts/seed-export.mjs",
     "admin:hash": "node scripts/hash-password.mjs",
     "cv:fit-check": "node scripts/cv-fit-check.mjs"
   },

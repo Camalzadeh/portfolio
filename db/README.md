@@ -327,12 +327,17 @@ Measured on PostgreSQL 18: all sixteen files on an empty database (no tags — p
 text updated), and `0001`+`0002` → import → `0003`…`0016`: 11 tags on the new item, like the
 regional one. Running the file again by hand adds nothing.
 
-## Importing content
+## Filling an empty database
 
 ```bash
-npm run db:import -- --dry-run   # report only, no database needed
-npm run db:import                # write
+npm run db:migrate
+npm run db:seed          # db/seed.sql — replaces the content tables
 ```
+
+`db/seed.sql` is exported from the database (`npm run db:seed:export`) and holds only
+published content; see the README's *Content* section for what it leaves out and why. It
+replaced the JSON import (`scripts/import-json.mjs`, `src/data/portfolio.json`,
+`public/fixed_data/**/about.json`) on 2026-12-21: that chain no longer matched the site.
 
 ### The CV archive
 
@@ -360,8 +365,8 @@ otherwise become a row that looks fine in the panel and 404s on the site.
 import must not hide it again: that choice belongs to the owner, not to the manifest. Also
 verified: a row switched to public by hand stayed public across a re-import.
 
-The dry run is not optional in spirit. The source JSON has several traps and the report names
-each one:
+Historical — the traps the removed JSON import had to handle, kept because the data still
+carries their marks:
 
 - **items are not one-per-folder.** Academic and experience entries are, but all six projects
   live in a single array file. Counting `about.json` files undercounts.
@@ -376,17 +381,12 @@ each one:
   dropping them, which is what the previous aggregation did silently. Pass
   `--create-missing-tags` to create them in an `uncategorized` category instead.
 
-## Verifying
+## Verifying the seed
 
-```bash
-npm run db:verify
-```
+The seed was checked the same way the parity script used to check the import: a production
+copy and a fresh database (`0001`…`0017` + `db:seed`) were hashed over every published item,
+tag, media, translation, site, route and setting — identical (2026-12-21). Loading it twice
+gives the same result, and the identity sequences continue after the highest seeded id.
 
-Compares the database against the legacy `src/data/portfolio.json` and exits non-zero on any
-difference it was not told to expect. It runs its own queries rather than calling the
-application's data layer — a check that reuses the code it is checking cannot catch a bug they
-share.
-
-One thing it had to learn: **`jsonb` does not preserve key order.** It parses the value and
-normalises the keys, so a plain `JSON.stringify` comparison reports differences that are not
-there. The comparison canonicalises both sides first.
+One thing the old parity check had to learn still applies to any comparison: **`jsonb` does not
+preserve key order**, so compare parsed values, not strings.

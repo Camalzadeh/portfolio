@@ -34,7 +34,7 @@ machine.
 docker compose up -d db                              # PostgreSQL
 docker compose run --rm tools npm install
 docker compose run --rm tools npm run db:migrate     # apply the schema
-docker compose run --rm tools npm run db:import      # load content (see below)
+docker compose run --rm tools npm run db:seed        # load content (see below)
 docker compose --profile dev up web                  # http://localhost:3000
 ```
 
@@ -656,25 +656,32 @@ Width and height are set on the tag so the layout does not jump while it loads.
 
 ## Content
 
-Content lives in PostgreSQL and is edited in the panel. The JSON import remains for
-re-seeding a fresh database:
+Content lives in PostgreSQL and is edited in the panel. A fresh database (local development,
+CI, a new host) is filled from **`db/seed.sql`** — the live site's published content, exported
+from the database itself:
 
-1. edit the JSON under `public/fixed_data/`
-2. `npm run data:aggregate` — rebuilds `src/data/portfolio.json` from it
-3. `npm run db:import -- --dry-run` — reports what would change, touches nothing
-4. `npm run db:import` — writes it
+```bash
+npm run db:migrate && npm run db:seed     # fill an empty database
+npm run db:seed:export                    # rewrite db/seed.sql from the database it points at
+```
 
-**The import overwrites what the panel wrote.** It is a seeding tool, not a sync.
+**Loading the seed replaces the content tables** (`TRUNCATE` first). It is for filling a
+database from nothing, not a sync. `cv_versions` is left alone — CVs come from the archive
+button in the panel.
 
-`data:aggregate` used to run on every `dev` and `build`. It no longer does: the application
-reads the database, not those files, and a production build has no reason to regenerate them.
+The seed records the migration it was exported at and `db:seed` refuses a database on any other
+one: an old seed would leave new columns empty, a new seed would break on an old schema. After
+adding a migration, re-export.
 
-**Always run the dry run first.** It reports items whose tags do not exist, media entries that
-cannot be rendered, and URLs it rewrites. The import refuses to run when an item references a
-tag that was never declared, rather than dropping the reference silently.
+What the export leaves out, because this repository is public: items with
+`published = false` and every tag, translation and media row attached to them; `cv_versions`.
+Generated columns (`items.search_tsv`, `search_text`) are not written — the database computes
+them.
 
-`npm run db:verify` compares the database against the old `src/data/portfolio.json` and fails
-on any difference it was not told to expect.
+Until 2026-12-21 the source was a chain of JSON files — `public/fixed_data/**/about.json` →
+`src/data/portfolio.json` → `import-json.mjs`. Once the panel and the data migrations started
+changing content, those files stopped matching the site, and running the import would have
+overwritten the panel's work with an older site. The chain was removed; git history has it.
 
 ## Scripts
 
@@ -683,9 +690,8 @@ on any difference it was not told to expect.
 | `npm run dev` | development server |
 | `npm run build` | production build (no database needed) |
 | `npm run db:migrate` | apply pending migrations |
-| `npm run db:import` | load content from JSON; `--dry-run` to preview |
-| `npm run db:verify` | check the database against the legacy JSON |
-| `npm run data:aggregate` | regenerate `src/data/*.json` from `public/fixed_data/` |
+| `npm run db:seed` | replace the content tables with `db/seed.sql` |
+| `npm run db:seed:export` | write `db/seed.sql` from the database |
 | `npm run admin:hash` | hash an admin password for `ADMIN_PASSWORD_HASH` |
 | `npm run lint` | eslint |
 | `python scripts/icons.py` | regenerate the PNG icons from the monogram |
@@ -724,8 +730,9 @@ whole map.
 
 ### 45 uncategorised tags → 0
 
-`scripts/import-json.mjs --create-missing-tags` creates any tag an item references but
-`public/tags/about.json` never defined, and puts it in `uncategorized`. That had accumulated 45
+`scripts/import-json.mjs --create-missing-tags` (since removed — see *Content*) created any
+tag an item referenced but `public/tags/about.json` never defined, and put it in
+`uncategorized`. That had accumulated 45
 rows — and eleven of them were a **second spelling of a tag that already existed**:
 
     tag                      items    duplicate of

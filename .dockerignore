@@ -36,5 +36,7 @@ db/README.md
 tsconfig.tsbuildinfo
 .vercel
 
-# İdxal mənbəyi: image bazadan oxuyur, bu fayllardan yox.
-src/data
+
+# Boş bazanı dolduran məzmun — CI və yerli mühit onu checkout-dan oxuyur,
+# image isə heç vaxt seed yükləmir (`scripts/seed.mjs` image-də yoxdur).
+db/seed.sql

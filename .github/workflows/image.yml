@@ -214,13 +214,15 @@ jobs:
             --entrypoint node ${{ steps.img.outputs.name }}:ci scripts/migrate.mjs
 
           echo "=== məzmun ==="
-          # İdxal image-də deyil (repo faylları lazımdır), ona görə burada,
-          # checkout-dan işlədilir. Sınağın məqsədi boş bazada səhifələrin
-          # sınmadığını yox, HƏQİQİ məzmunla işlədiyini görməkdir.
+          # Seed image-də deyil (`db/seed.sql` + `scripts/seed.mjs` repodadır),
+          # ona görə burada, checkout-dan işlədilir. Sınağın məqsədi boş bazada
+          # səhifələrin sınmadığını yox, HƏQİQİ məzmunla işlədiyini görməkdir.
+          # Seed son miqrasiya üçün yazılır — yuxarıdakı `migrate.mjs` hamısını
+          # tətbiq etməyibsə, `seed.mjs` burada dayanır.
           npm ci --no-audit --no-fund --silent
           DB_HOST=localhost DB_PORT=5432 DB_NAME=portfolio_smoke \
           DB_USER=portfolio_smoke DB_PASSWORD=portfolio_smoke \
-            node scripts/import-json.mjs --create-missing-tags
+            node scripts/seed.mjs
 
           docker run -d --name smoke --network host \
             -e DB_HOST=localhost -e DB_PORT=5432 \
