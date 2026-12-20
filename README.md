@@ -342,8 +342,32 @@ Uploads are capped at 16 MB and limited to PDF, PNG/JPEG/WebP/GIF/AVIF and MP4/W
 video belongs in an external link, not in the volume.
 
 A GitHub `blob/` URL entered as an external link is rewritten to `raw.githubusercontent.com`,
-the same fix the importer makes: `blob/` returns an HTML page, not an image, and four images
-in the source data had never rendered because of it.
+the same fix the old JSON importer made: `blob/` returns an HTML page, not an image, and four
+images in the source data had never rendered because of it.
+
+#### `public/fixed_data/` — names and old addresses
+
+The certificates and photos that predate the panel live in `public/fixed_data/` and ship inside
+the image; `media.storage_path` points at them as `fixed_data/…`. Since `0018` (2026-12-21)
+the names follow one rule: **folders `snake_case`, files lowercase `kebab-case`, ASCII only**,
+no spaces, no brackets, no owner's name repeated inside the file name. Two folder typos went
+with it (`icsc_2025_qulification`, `researchs`).
+
+The old addresses were shared outside the site — in sent CVs and application forms — so they
+are not dropped: `src/proxy.ts` answers them with a **308** to the new name, from the map in
+`src/lib/legacy-paths.ts` (the same pairs as the migration). The map is matched on the decoded
+path, not through `next.config` `redirects()`, because the old names contain `(`, which is
+pattern syntax there.
+
+⚠️ **Only the real image showed the first version was broken.** It returned a hand-built
+`NextResponse` with a relative `Location`; in the built image every old address answered 500
+(`ERR_INVALID_URL` — Next parses a proxy response's `Location` as an absolute URL). It now uses
+`nextUrl.clone()` + `NextResponse.redirect()`, and Next writes the same-origin target back as a
+relative `location: /fixed_data/…` — measured directly and with Caddy's `Host` /
+`X-Forwarded-Proto`, query string kept.
+
+A file added here needs a `media` row (panel or migration) to appear on the site; renaming one
+needs a migration for the row **and** an entry in the redirect map.
 
 #### Attachments are shown, not listed
 

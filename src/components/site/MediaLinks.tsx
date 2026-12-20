@@ -36,12 +36,14 @@ function href(media: SiteMedia): string | null {
     //   `fixed_data/…` -> image-in içindəki `public/` qovluğu (köhnə repo faylları)
     //   `media/…`      -> yüklənən fayl volume-u, produksiyada onu CADDY verir
     //
-    // ⚠️ `encodeURI` MÜTLƏQDİR. Mənbə fayllarının adlarında boşluq, mötərizə və
-    // azərbaycanca hərflər var — ölçüldü, məsələn:
+    // ⚠️ `encodeURI` MÜTLƏQDİR. 0018-ə qədər mənbə fayllarının adlarında boşluq,
+    // mötərizə və azərbaycanca hərflər vardı — ölçüldü, məsələn:
     //
     //     fixed_data/experience/buta_group/internship_Buta Group Hümbət Camalov (1).pdf
     //
     // Kodlaşdırılmasa brauzer bunu yanlış ünvana çevirir və fayl 404 qaytarır.
+    // `fixed_data/` adları indi təmizdir, amma paneldən yüklənən faylın adı belə
+    // ola bilər — qayda qalır.
     if (media.externalUrl) return media.externalUrl;
     if (media.storagePath) return encodeURI(`/${media.storagePath}`);
     return null;

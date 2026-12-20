@@ -22,8 +22,9 @@ const KIND_LABELS: Record<string, string> = {
 // Media sətrinin hədəfi: ya diskdəki fayl, ya xarici link — ikisi birdən yox.
 // Qayda bazada CHECK ilə bərkidilib; burada sadəcə göstərilir.
 //
-// ⚠️ `encodeURI` — köhnə fayl adlarında boşluq və azərbaycanca hərflər var
-// (`fixed_data/…/Hümbət Camalov (1).pdf`). Publik tərəfdə bu səhv bir dəfə
+// ⚠️ `encodeURI` — fayl adlarında boşluq və azərbaycanca hərflər ola bilər
+// (0018-ə qədər `fixed_data/…/Hümbət Camalov (1).pdf` kimi adlar vardı, paneldən
+// yüklənən fayl da belə ad daşıya bilər). Publik tərəfdə bu səhv bir dəfə
 // tapılıb; panel eyni ünvanı göstərir, yəni eyni qayda buraya da aiddir.
 function target(row: MediaRow): string {
     return row.storage_path
