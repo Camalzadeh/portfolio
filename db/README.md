@@ -126,8 +126,9 @@ the panel must never point a deletable record at one. **0005 widened that check*
 ### 0005_cv_files.sql
 
 0004 answered one question: *which version is live in this language*. 2026-09-22 added a second
-one that turned out to be larger: the owner keeps **seventeen** CVs, one per role — Flutter,
-Backend, Java, AI, and so on — and all of them belong on the site, each as both PDF and Word.
+one that turned out to be larger: the owner kept **seventeen** CVs, one per role — Flutter,
+Backend, Java, AI, and so on — and all of them belonged on the site, each as both PDF and Word.
+(Since 0019 there are three; the columns below still carry them.)
 
 Three columns carry it:
 
@@ -326,6 +327,27 @@ translations) now names the finals instead of "the next stage", but only while i
 Measured on PostgreSQL 18: all sixteen files on an empty database (no tags — passes, regional
 text updated), and `0001`+`0002` → import → `0003`…`0016`: 11 tags on the new item, like the
 regional one. Running the file again by hand adds nothing.
+
+### 0019_cv_three.sql
+
+The owner asked for three CVs on the site and the old ones **gone**, not hidden (2026-12-26):
+*"köhnə cvlerimin tamam basin burax … delete ele"*. 0014 only hid them; this one deletes.
+
+1. Deletes every `cv_versions` row except the `file` rows **Full Stack**, **AI Engineer** and
+   **Academic** (en): the seventeen 2026-09 archive files and the panel's test builds ("123",
+   "Humbat123"). Their PDFs left `public/cv/` in the same commit, and `db/cv-archive.json` lists
+   only the three, so the import button cannot bring them back.
+2. Creates **AI Engineer** if absent (same key as `cv-import.ts`), points all three at their
+   `cv/humbat-jamalov-*.pdf` and makes them public.
+3. Full Stack stays the active English CV.
+
+Deleting is the point, so the only way back is the database backup the deploy takes before
+migrating. Old `/cv/download/<id>/pdf` links and the old file URLs now answer 404.
+
+Measured on PostgreSQL 18: a copy of the production database (23 rows → 3, Full Stack active; the
+file run again by hand changes nothing), and all nineteen files on an empty database + `db:seed`
+(three public rows). The production image, run against the copy: `/cv` lists exactly the three,
+each `/cv/download/<id>/pdf` redirects to a file byte-identical to `public/cv/`, the old ids 404.
 
 ## Filling an empty database
 

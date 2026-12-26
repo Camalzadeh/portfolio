@@ -481,14 +481,18 @@ The `.docx` copies were removed from `public/cv/` and from `db/cv-archive.json`,
 `0015` clears `docx_path` on rows that pointed at them; every ready CV is PDF only. Generated
 versions can still be downloaded as Word (`/cv/download/<id>/docx`, rendered on request).
 
-`/cv` lists every CV marked public. It exists because the owner does not keep one CV — there are
-seventeen, one per role, and a Flutter team and a backend team do not read the same page. They
-live in the same table as generated versions (`kind = 'file'`), so the site sorts and renders one
-list instead of merging two.
+`/cv` lists every CV marked public. It exists because the owner does not keep one CV — a
+software team and an AI team do not read the same page. They live in the same table as generated
+versions (`kind = 'file'`), so the site sorts and renders one list instead of merging two.
+
+**2026-12-26 — three CVs, the rest deleted.** The owner's call: *"köhnə cvlerimin tamam basin
+burax … o 3 u olsun saytda"*. The site shows **Full Stack** (active), **AI Engineer** and
+**Academic**. The seventeen per-role files of 2026-09 left `public/cv/` and `db/cv-archive.json`,
+and migration `0019` deletes their rows (and the panel's test builds) instead of hiding them as
+`0014` did. Old links to them answer 404.
 
 **Which ones appear is a database decision, not a code one.** The *Hazır CV arxivi* button on
-`/admin/cv` loads all seventeen with `is_public = false` except the one the owner named best, and
-the panel toggles the rest. See `db/README.md` for why `is_active` and `is_public` are separate
+`/admin/cv` loads whatever `db/cv-archive.json` lists, and the panel toggles visibility. See `db/README.md` for why `is_active` and `is_public` are separate
 columns.
 
 ⚠️ **That import used to be a script run on the host, and that was the wrong place.** It was

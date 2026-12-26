@@ -7,129 +7,17 @@
         "public": true
     },
     {
+        "label": "AI Engineer",
+        "lang": "en",
+        "pdf": "cv/humbat-jamalov-ai-engineer.pdf",
+        "active": false,
+        "public": true
+    },
+    {
         "label": "Academic",
         "lang": "en",
         "pdf": "cv/humbat-jamalov-academic.pdf",
         "active": false,
         "public": true
-    },
-    {
-        "label": "Kompakt — Elachi",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-compact-elachi.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Kompakt",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-compact.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Tam",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-full.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "AI",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-ai.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "AI — İsDB",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-ai-isdb.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Backend",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-backend.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "C / C++",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-c-cpp.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Django",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-django.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Flutter",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-flutter.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Java",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-java.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Mobile",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-mobile.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Python",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-python.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Web",
-        "lang": "en",
-        "pdf": "cv/humbat-jamalov-web.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Kompakt",
-        "lang": "az",
-        "pdf": "cv/humbet-camalov-kompakt.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Şəkilli kompakt",
-        "lang": "az",
-        "pdf": "cv/humbet-camalov-sekilli-kompakt.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Şəkilli",
-        "lang": "az",
-        "pdf": "cv/humbet-camalov-sekilli.pdf",
-        "active": false,
-        "public": false
-    },
-    {
-        "label": "Tam",
-        "lang": "az",
-        "pdf": "cv/humbet-camalov-tam.pdf",
-        "active": false,
-        "public": false
     }
 ]
